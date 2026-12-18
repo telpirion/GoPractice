@@ -1,0 +1,349 @@
+{
+  "version": "1.0.0",
+  "course": {
+    "id": "go-practice",
+    "badge": "GoPractice",
+    "title": "Go Practice Study Guide",
+    "subtitle": "Canvas-style lesson reader, quick reference, and interactive practice quiz for core Go exercises and patterns.",
+    "repo_url": "https://github.com/telpirion/GoPractice",
+    "repo_branch": "main",
+    "site_url": "https://telpirion.com/study",
+    "site_label": "Coding Study",
+    "default_lang": "go",
+    "storage_prefix": "gopractice_guide_v1",
+    "disclaimer": "These study materials were compiled with AI assistance and edited by Eric Schmidt (@telpirion).",
+    "group_order": [
+      "Foundations",
+      "Algorithms & Text",
+      "Concurrency & CLI",
+      "Isolated Module"
+    ]
+  },
+  "total_lessons": 11,
+  "total_questions": 55,
+  "cheat_sheet": {
+    "id": "cheat-sheet",
+    "number": 0,
+    "title": "Go Practice Quick Reference",
+    "subtitle": "Fast open-notes lookup sheet for file I/O, JSON, HTTP, concurrency primitives, and testing",
+    "group": "Reference",
+    "exercise": "exercises",
+    "run": "make all",
+    "test": "make test",
+    "source_md": "lessons/cheat-sheet.md",
+    "lesson_file": "lessons/cheat-sheet.json",
+    "estimated_minutes": 5,
+    "tags": [
+      "reference",
+      "cheat-sheet",
+      "idioms"
+    ],
+    "optional": false,
+    "quiz_file": null,
+    "question_count": 0,
+    "type_counts": {}
+  },
+  "lessons": [
+    {
+      "id": "01-file-io",
+      "number": 1,
+      "title": "Reading and Writing Text Files",
+      "subtitle": "Reading a file with os.ReadFile, appending cleanly, Unix permission modes, and isolated tests with t.TempDir()",
+      "group": "Foundations",
+      "exercise": "exercises/01-file-io",
+      "run": "go run ./exercises/01-file-io -file /tmp/demo.txt -line \"hello\"",
+      "test": "go test -v ./exercises/01-file-io",
+      "source_md": "lessons/01-file-io.md",
+      "lesson_file": "lessons/01-file-io.json",
+      "estimated_minutes": 10,
+      "tags": [
+        "os",
+        "file-io",
+        "testing",
+        "kata"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_01-file-io.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 3,
+        "true_false": 1,
+        "code_reading": 1
+      }
+    },
+    {
+      "id": "02-json-files",
+      "number": 2,
+      "title": "Reading and Updating JSON Files",
+      "subtitle": "Decoding with encoding/json, maps versus structs, MarshalIndent, and safe write modes",
+      "group": "Foundations",
+      "exercise": "exercises/02-json-files",
+      "run": "go run ./exercises/02-json-files -file /tmp/sample.json -key test -value hello",
+      "test": "go test -v ./exercises/02-json-files",
+      "source_md": "lessons/02-json-files.md",
+      "lesson_file": "lessons/02-json-files.json",
+      "estimated_minutes": 10,
+      "tags": [
+        "json",
+        "encoding",
+        "file-io",
+        "kata"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_02-json-files.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 3,
+        "code_reading": 1,
+        "true_false": 1
+      }
+    },
+    {
+      "id": "03-http-server",
+      "number": 3,
+      "title": "Minimal HTTP Server and httptest",
+      "subtitle": "Wiring http.ServeMux, configuring timeouts on http.Server, and testing handlers without sockets",
+      "group": "Foundations",
+      "exercise": "exercises/03-http-server",
+      "run": "go run ./exercises/03-http-server",
+      "test": "go test -v ./exercises/03-http-server",
+      "source_md": "lessons/03-http-server.md",
+      "lesson_file": "lessons/03-http-server.json",
+      "estimated_minutes": 10,
+      "tags": [
+        "net-http",
+        "httptest",
+        "testing",
+        "kata"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_03-http-server.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 2,
+        "true_false": 1,
+        "code_reading": 1,
+        "multiple_answers": 1
+      }
+    },
+    {
+      "id": "04-channels",
+      "number": 4,
+      "title": "Ping-Ponging Messages with Channels",
+      "subtitle": "Coordinating two goroutines with unbuffered channels, directional types, and clean shutdown",
+      "group": "Concurrency & CLI",
+      "exercise": "exercises/04-channels",
+      "run": "go run ./exercises/04-channels",
+      "test": "go test -race -v ./exercises/04-channels",
+      "source_md": "lessons/04-channels.md",
+      "lesson_file": "lessons/04-channels.json",
+      "estimated_minutes": 15,
+      "tags": [
+        "goroutines",
+        "channels",
+        "concurrency",
+        "kata"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_04-channels.json",
+      "question_count": 5,
+      "type_counts": {
+        "code_reading": 2,
+        "multiple_choice": 2,
+        "true_false": 1
+      }
+    },
+    {
+      "id": "05-linked-list",
+      "number": 5,
+      "title": "Building a Singly Linked List",
+      "subtitle": "Pointers, pointer receivers, iteration versus recursion, and head/tail edge cases",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/05-linked-list",
+      "run": "go run ./exercises/05-linked-list",
+      "test": "go test -v ./exercises/05-linked-list",
+      "source_md": "lessons/05-linked-list.md",
+      "lesson_file": "lessons/05-linked-list.json",
+      "estimated_minutes": 12,
+      "tags": [
+        "data-structures",
+        "pointers",
+        "linked-list",
+        "kata"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_05-linked-list.json",
+      "question_count": 5,
+      "type_counts": {
+        "code_reading": 1,
+        "multiple_choice": 3,
+        "true_false": 1
+      }
+    },
+    {
+      "id": "06-advent-of-code",
+      "number": 6,
+      "title": "Advent of Code Input Parsing",
+      "subtitle": "Parsing blank-line groups with strings.Split and strconv.Atoi, plus lookup maps for scoring",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/06-advent-of-code",
+      "run": "go test -v ./exercises/06-advent-of-code",
+      "test": "go test -v ./exercises/06-advent-of-code",
+      "source_md": "lessons/06-advent-of-code.md",
+      "lesson_file": "lessons/06-advent-of-code.json",
+      "estimated_minutes": 10,
+      "tags": [
+        "strings",
+        "maps",
+        "strconv",
+        "advent-of-code"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_06-advent-of-code.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 3,
+        "code_reading": 1,
+        "true_false": 1
+      }
+    },
+    {
+      "id": "07-number-to-words",
+      "number": 7,
+      "title": "Converting Integers to English Words",
+      "subtitle": "Digit decomposition, fixed lookup arrays, boundary checks, and table-driven stdlib tests",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/07-number-to-words",
+      "run": "go test -v ./exercises/07-number-to-words",
+      "test": "go test -v ./exercises/07-number-to-words",
+      "source_md": "lessons/07-number-to-words.md",
+      "lesson_file": "lessons/07-number-to-words.json",
+      "estimated_minutes": 10,
+      "tags": [
+        "strings",
+        "slices",
+        "tdd",
+        "testing"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_07-number-to-words.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 2,
+        "code_reading": 2,
+        "true_false": 1
+      }
+    },
+    {
+      "id": "08-callback-queue",
+      "number": 8,
+      "title": "Concurrent Callback Queue",
+      "subtitle": "Protecting shared slices with sync.Mutex, replacing busy spin-waits with sync.WaitGroup, and testing with -race",
+      "group": "Concurrency & CLI",
+      "exercise": "exercises/08-callback-queue",
+      "run": "go run ./exercises/08-callback-queue",
+      "test": "go test -race -v ./exercises/08-callback-queue",
+      "source_md": "lessons/08-callback-queue.md",
+      "lesson_file": "lessons/08-callback-queue.json",
+      "estimated_minutes": 12,
+      "tags": [
+        "concurrency",
+        "mutex",
+        "waitgroup",
+        "race-detector"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_08-callback-queue.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 3,
+        "code_reading": 1,
+        "true_false": 1
+      }
+    },
+    {
+      "id": "09-file-search",
+      "number": 9,
+      "title": "Concurrent CLI File Search",
+      "subtitle": "Walking directories with filepath.WalkDir, compiling escaped regexes once, and bounded goroutine pools",
+      "group": "Concurrency & CLI",
+      "exercise": "exercises/09-file-search",
+      "run": "go run ./exercises/09-file-search --repo ./exercises --search \"WaitGroup,httptest\"",
+      "test": "go test -race -v ./exercises/09-file-search",
+      "source_md": "lessons/09-file-search.md",
+      "lesson_file": "lessons/09-file-search.json",
+      "estimated_minutes": 15,
+      "tags": [
+        "cli",
+        "flag",
+        "regexp",
+        "concurrency",
+        "filepath"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_09-file-search.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 3,
+        "code_reading": 1,
+        "true_false": 1
+      }
+    },
+    {
+      "id": "10-sleeping-barbers",
+      "number": 10,
+      "title": "The Sleeping Barbers Problem",
+      "subtitle": "Coordinating barbers and customers with sync.Cond, loop wait guards, FIFO fairness, and clean shutdown",
+      "group": "Concurrency & CLI",
+      "exercise": "exercises/10-sleeping-barbers",
+      "run": "go test -race -v ./exercises/10-sleeping-barbers",
+      "test": "go test -race -v ./exercises/10-sleeping-barbers",
+      "source_md": "lessons/10-sleeping-barbers.md",
+      "lesson_file": "lessons/10-sleeping-barbers.json",
+      "estimated_minutes": 20,
+      "tags": [
+        "concurrency",
+        "sync-cond",
+        "mutex",
+        "deadlock",
+        "dijkstra"
+      ],
+      "optional": false,
+      "quiz_file": "data/questions_10-sleeping-barbers.json",
+      "question_count": 5,
+      "type_counts": {
+        "code_reading": 1,
+        "true_false": 1,
+        "multiple_choice": 2,
+        "multiple_answers": 1
+      }
+    },
+    {
+      "id": "11-gcp-client-patterns",
+      "number": 11,
+      "title": "GCP Client-Library Patterns (Optional)",
+      "subtitle": "Isolated prodneutral module covering ADC, connection pools, endpoints, LROs, paging, retries, and timeouts",
+      "group": "Isolated Module",
+      "exercise": "prodneutral",
+      "run": "make build-prodneutral",
+      "test": "make test-prodneutral",
+      "source_md": "lessons/11-gcp-client-patterns.md",
+      "lesson_file": "lessons/11-gcp-client-patterns.json",
+      "estimated_minutes": 15,
+      "tags": [
+        "gcp",
+        "grpc",
+        "protobuf",
+        "client-options",
+        "optional"
+      ],
+      "optional": true,
+      "quiz_file": "data/questions_11-gcp-client-patterns.json",
+      "question_count": 5,
+      "type_counts": {
+        "multiple_choice": 4,
+        "true_false": 1
+      }
+    }
+  ]
+}

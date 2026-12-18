@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go06-01",
+    "topic": "Test blind spots",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "In the original `advent_of_code.go`, `doDay2(resourceFile string)` ignored its `resourceFile` argument and hardcoded `\"resources/day2.txt\"`. Why did `TestDay2` still pass?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Because `TestDay2` was skipped automatically.",
+        "rationale": "Incorrect: `TestDay2` ran and asserted `13565`."
+      },
+      {
+        "id": "b",
+        "text": "Because `TestDay2` only tested with the exact same path `\"resources/day2.txt\"`.",
+        "rationale": "Correct: Testing with a second path (such as a small fixture inside `t.TempDir()`) immediately exposes the ignored parameter."
+      },
+      {
+        "id": "c",
+        "text": "Because Go aliases string parameters to file constants.",
+        "rationale": "Incorrect: Go has no such behavior; it was simply an unused parameter."
+      },
+      {
+        "id": "d",
+        "text": "Because `rpsScores` returned `13565` for any file.",
+        "rationale": "Incorrect: `rpsScores` maps individual rounds to `1..9`."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "When a function takes a file path, include at least one test pointing at a custom temp file (`TestDoDay2UsesProvidedPath`) so a hardcoded path cannot slip through.",
+    "lesson_id": "06-advent-of-code"
+  },
+  {
+    "id": "go06-02",
+    "topic": "Map zero values",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "Given `rpsScores := map[string]int{\"A Y\": 8}`, what does `rpsScores[\"Z Z\"]` evaluate to?",
+    "code": "total += rpsScores[\"Z Z\"]",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "It panics with `key not found`.",
+        "rationale": "Incorrect: Unlike Python dictionaries, missing Go map keys never panic."
+      },
+      {
+        "id": "b",
+        "text": "`-1`",
+        "rationale": "Incorrect: Go returns the value type's zero value, which for `int` is `0`."
+      },
+      {
+        "id": "c",
+        "text": "`0`",
+        "rationale": "Correct: Reading a missing key returns the zero value (`0` for `int`). Use `v, ok := m[k]` when you need to distinguish missing from zero."
+      },
+      {
+        "id": "d",
+        "text": "`nil`",
+        "rationale": "Incorrect: `int` is not a nillable type in Go."
+      }
+    ],
+    "correct_option_id": "c",
+    "solution": "Missing keys in a Go `map` evaluate to the zero value of the value type (`0` for `int`).",
+    "lesson_id": "06-advent-of-code"
+  },
+  {
+    "id": "go06-03",
+    "topic": "testdata convention",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "When running `go test ./...` from the repository root, Go sets each test's working directory to that package's directory and ignores `testdata/` during compilation.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Correct: That is why `\"testdata/day1.txt\"` resolves cleanly whether you run `go test` from the root or inside `exercises/06-advent-of-code`."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Incorrect: Both behaviors are guaranteed by the `go` command's package conventions."
+      }
+    ],
+    "correct_option_id": "true",
+    "solution": "Placing fixtures in `<pkg>/testdata/` keeps them out of builds and makes relative test paths independent of where `go test` is invoked.",
+    "lesson_id": "06-advent-of-code"
+  },
+  {
+    "id": "go06-04",
+    "topic": "Line trimming",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why is `strings.TrimSpace(line)` safer than `strings.TrimRight(line, \"\\n\")` when parsing puzzle files?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "It also strips carriage returns (`\\r`) from Windows CRLF files and stray leading/trailing spaces.",
+        "rationale": "Correct: A leftover `\\r` would make `\"A Y\\r\"` miss the `\"A Y\"` key in `rpsScores`."
+      },
+      {
+        "id": "b",
+        "text": "It removes spaces *between* words like `\"A Y\"` -> `\"AY\"`.",
+        "rationale": "Incorrect: `TrimSpace` only trims leading and trailing whitespace; interior spaces remain untouched."
+      },
+      {
+        "id": "c",
+        "text": "It converts lowercase letters to uppercase.",
+        "rationale": "Incorrect: `TrimSpace` does not change letter casing."
+      },
+      {
+        "id": "d",
+        "text": "`strings.TrimRight` was removed in Go 1.22.",
+        "rationale": "Incorrect: `strings.TrimRight` is still part of the standard library."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "`strings.TrimSpace` handles `\\r\\n`, `\\n`, tabs, and spaces at both ends while leaving internal spaces like `\"A Y\"` intact.",
+    "lesson_id": "06-advent-of-code"
+  },
+  {
+    "id": "go06-05",
+    "topic": "Testing assertions",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "When `doDay1` returns an unexpected non-`nil` error in `TestDay1`, why is `t.Fatalf` better than `t.Errorf`?",
+    "code": "got, _, err := doDay1(\"testdata/day1.txt\")\nif err != nil {\n\tt.Fatalf(\"doDay1 returned error: %v\", err)\n}",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`t.Errorf` does not mark the test as failed.",
+        "rationale": "Incorrect: `t.Errorf` marks the test failed; it just keeps executing the remaining lines."
+      },
+      {
+        "id": "b",
+        "text": "`t.Fatalf` stops the current test immediately instead of reporting a noisy secondary mismatch (`got -1, want 66306`).",
+        "rationale": "Correct: Calling `t.Fatalf` keeps failure output focused on the root cause while still letting other `Test*` functions run."
+      },
+      {
+        "id": "c",
+        "text": "`t.Fatalf` aborts every remaining test across the entire repository.",
+        "rationale": "Incorrect: `t.Fatalf` only calls `runtime.Goexit()` for the current test goroutine."
+      },
+      {
+        "id": "d",
+        "text": "`t.Fatalf` automatically fixes the missing fixture file.",
+        "rationale": "Incorrect: `t.Fatalf` only logs and exits the failing test."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Use `t.Fatalf` when continuing the test would produce bogus follow-on errors or nil dereferences; use `t.Errorf` for independent checks in a table-driven loop.",
+    "lesson_id": "06-advent-of-code"
+  }
+]

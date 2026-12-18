@@ -1,0 +1,749 @@
+{
+  "meta": {
+    "id": "02-json-files",
+    "number": 2,
+    "title": "Reading and Updating JSON Files",
+    "subtitle": "Decoding with encoding/json, maps versus structs, MarshalIndent, and safe write modes",
+    "group": "Foundations",
+    "exercise": "exercises/02-json-files",
+    "run": "go run ./exercises/02-json-files -file /tmp/sample.json -key test -value hello",
+    "test": "go test -v ./exercises/02-json-files",
+    "estimated_minutes": 10,
+    "tags": [
+      "json",
+      "encoding",
+      "file-io",
+      "kata"
+    ],
+    "optional": false,
+    "source_md": "lessons/02-json-files.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Load a JSON object from disk, insert or overwrite a top-level string key without losing unrelated keys, and write the formatted JSON back (originally Kata 2)."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "json.Unmarshal"
+                    },
+                    {
+                      "t": "text",
+                      "v": " vs. "
+                    },
+                    {
+                      "t": "code",
+                      "v": "json.NewDecoder"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " When you already hold the full file in a "
+                },
+                {
+                  "t": "code",
+                  "v": "[]byte"
+                },
+                {
+                  "t": "text",
+                  "v": " from "
+                },
+                {
+                  "t": "code",
+                  "v": "os.ReadFile"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "json.Unmarshal"
+                },
+                {
+                  "t": "text",
+                  "v": " is shorter and rejects trailing garbage after the first JSON value. Save "
+                },
+                {
+                  "t": "code",
+                  "v": "json.NewDecoder"
+                },
+                {
+                  "t": "text",
+                  "v": " for streaming "
+                },
+                {
+                  "t": "code",
+                  "v": "io.Reader"
+                },
+                {
+                  "t": "text",
+                  "v": " inputs like HTTP request bodies or newline-delimited JSON."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "map[string]any"
+                    },
+                    {
+                      "t": "text",
+                      "v": " vs. structs:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " For fixed schemas, prefer a Go "
+                },
+                {
+                  "t": "code",
+                  "v": "struct"
+                },
+                {
+                  "t": "text",
+                  "v": " with "
+                },
+                {
+                  "t": "code",
+                  "v": "json:\"...\""
+                },
+                {
+                  "t": "text",
+                  "v": " tags so the compiler catches typos. When you need to preserve "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "unknown"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " keys while editing one field, "
+                },
+                {
+                  "t": "code",
+                  "v": "map[string]any"
+                },
+                {
+                  "t": "text",
+                  "v": " ("
+                },
+                {
+                  "t": "code",
+                  "v": "any"
+                },
+                {
+                  "t": "text",
+                  "v": " is Go's alias for "
+                },
+                {
+                  "t": "code",
+                  "v": "interface{}"
+                },
+                {
+                  "t": "text",
+                  "v": ") keeps every other field intact."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Formatting with "
+                    },
+                    {
+                      "t": "code",
+                      "v": "json.MarshalIndent"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Human-edited files stay much easier to diff in git when written with consistent indentation and a trailing newline ("
+                },
+                {
+                  "t": "code",
+                  "v": "'\\n'"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Guarding against "
+                    },
+                    {
+                      "t": "code",
+                      "v": "null"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " If the file contains the literal "
+                },
+                {
+                  "t": "code",
+                  "v": "null"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "json.Unmarshal"
+                },
+                {
+                  "t": "text",
+                  "v": " leaves a "
+                },
+                {
+                  "t": "code",
+                  "v": "map[string]any"
+                },
+                {
+                  "t": "text",
+                  "v": " set to "
+                },
+                {
+                  "t": "code",
+                  "v": "nil"
+                },
+                {
+                  "t": "text",
+                  "v": ". Writing to a "
+                },
+                {
+                  "t": "code",
+                  "v": "nil"
+                },
+                {
+                  "t": "text",
+                  "v": " map panics at runtime, so initialize it with "
+                },
+                {
+                  "t": "code",
+                  "v": "make"
+                },
+                {
+                  "t": "text",
+                  "v": " first."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "var data map[string]any\nif err := json.Unmarshal(raw, &data); err != nil {\n\treturn fmt.Errorf(\"decode %s: %w\", filename, err)\n}\nif data == nil {\n\tdata = make(map[string]any)\n}\n\ndata[key] = value\nencoded, err := json.MarshalIndent(data, \"\", \"  \")\nif err != nil {\n\treturn fmt.Errorf(\"encode %s: %w\", filename, err)\n}\nencoded = append(encoded, '\\n')\nreturn os.WriteFile(filename, encoded, 0o644)"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Notice that "
+        },
+        {
+          "t": "code",
+          "v": "encoding/json"
+        },
+        {
+          "t": "text",
+          "v": " sorts map keys alphabetically when marshaling, so outputs are deterministic in tests and diffs."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Passing "
+                    },
+                    {
+                      "t": "code",
+                      "v": "fs.ModeExclusive"
+                    },
+                    {
+                      "t": "text",
+                      "v": " to "
+                    },
+                    {
+                      "t": "code",
+                      "v": "os.WriteFile"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Just like Kata 1, the original Kata 2 passed a "
+                },
+                {
+                  "t": "code",
+                  "v": "fs.FileMode"
+                },
+                {
+                  "t": "text",
+                  "v": " type bit ("
+                },
+                {
+                  "t": "code",
+                  "v": "fs.ModeExclusive"
+                },
+                {
+                  "t": "text",
+                  "v": ") instead of "
+                },
+                {
+                  "t": "code",
+                  "v": "0o644"
+                },
+                {
+                  "t": "text",
+                  "v": ". If you truly need to fail when a file already exists, pass "
+                },
+                {
+                  "t": "code",
+                  "v": "os.O_CREATE|os.O_EXCL|os.O_WRONLY"
+                },
+                {
+                  "t": "text",
+                  "v": " to "
+                },
+                {
+                  "t": "code",
+                  "v": "os.OpenFile"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Numbers decode as "
+                    },
+                    {
+                      "t": "code",
+                      "v": "float64"
+                    },
+                    {
+                      "t": "text",
+                      "v": " in "
+                    },
+                    {
+                      "t": "code",
+                      "v": "map[string]any"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " When unmarshaling into "
+                },
+                {
+                  "t": "code",
+                  "v": "any"
+                },
+                {
+                  "t": "text",
+                  "v": ", JSON numbers become "
+                },
+                {
+                  "t": "code",
+                  "v": "float64"
+                },
+                {
+                  "t": "text",
+                  "v": ". That can lose precision on 64-bit integers unless you call "
+                },
+                {
+                  "t": "code",
+                  "v": "decoder.UseNumber()"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Mutating "
+                    },
+                    {
+                      "t": "code",
+                      "v": "testdata/"
+                    },
+                    {
+                      "t": "text",
+                      "v": " in tests:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "TestUpdateJSONKey"
+                },
+                {
+                  "t": "text",
+                  "v": " now copies "
+                },
+                {
+                  "t": "code",
+                  "v": "testdata/sample.json"
+                },
+                {
+                  "t": "text",
+                  "v": " into "
+                },
+                {
+                  "t": "code",
+                  "v": "t.TempDir()"
+                },
+                {
+                  "t": "text",
+                  "v": " instead of stamping "
+                },
+                {
+                  "t": "code",
+                  "v": "time.Now()"
+                },
+                {
+                  "t": "text",
+                  "v": " into the tracked fixture."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/02-json-files\nprintf '{\"foo\":\"bar\"}\\n' > /tmp/sample.json\ngo run ./exercises/02-json-files -file /tmp/sample.json -key updated -value \"today\""
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a test where the input file contains "
+                },
+                {
+                  "t": "code",
+                  "v": "null"
+                },
+                {
+                  "t": "text",
+                  "v": " and confirm "
+                },
+                {
+                  "t": "code",
+                  "v": "updateJSONKey"
+                },
+                {
+                  "t": "text",
+                  "v": " returns "
+                },
+                {
+                  "t": "code",
+                  "v": "{\"k\": \"v\"}"
+                },
+                {
+                  "t": "text",
+                  "v": " instead of panicking."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "-delete"
+                },
+                {
+                  "t": "text",
+                  "v": " flag that removes a key using Go's built-in "
+                },
+                {
+                  "t": "code",
+                  "v": "delete(data, key)"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Switch to "
+                },
+                {
+                  "t": "code",
+                  "v": "json.NewDecoder"
+                },
+                {
+                  "t": "text",
+                  "v": " with "
+                },
+                {
+                  "t": "code",
+                  "v": "UseNumber()"
+                },
+                {
+                  "t": "text",
+                  "v": " and preserve a 64-bit integer field like "
+                },
+                {
+                  "t": "code",
+                  "v": "9007199254740993"
+                },
+                {
+                  "t": "text",
+                  "v": " without rounding."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

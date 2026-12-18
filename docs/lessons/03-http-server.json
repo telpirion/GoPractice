@@ -1,0 +1,712 @@
+{
+  "meta": {
+    "id": "03-http-server",
+    "number": 3,
+    "title": "Minimal HTTP Server and httptest",
+    "subtitle": "Wiring http.ServeMux, configuring timeouts on http.Server, and testing handlers without sockets",
+    "group": "Foundations",
+    "exercise": "exercises/03-http-server",
+    "run": "go run ./exercises/03-http-server",
+    "test": "go test -v ./exercises/03-http-server",
+    "estimated_minutes": 10,
+    "tags": [
+      "net-http",
+      "httptest",
+      "testing",
+      "kata"
+    ],
+    "optional": false,
+    "source_md": "lessons/03-http-server.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    },
+    {
+      "id": "references",
+      "level": 2,
+      "text": "References"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stand up a tiny "
+        },
+        {
+          "t": "code",
+          "v": "net/http"
+        },
+        {
+          "t": "text",
+          "v": " server that echoes the requested "
+        },
+        {
+          "t": "code",
+          "v": "URL.Path"
+        },
+        {
+          "t": "text",
+          "v": ", and verify its status code, headers, and body using "
+        },
+        {
+          "t": "code",
+          "v": "net/http/httptest"
+        },
+        {
+          "t": "text",
+          "v": " without opening a network port (originally Kata 3)."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "http.HandlerFunc"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Any function with signature "
+                },
+                {
+                  "t": "code",
+                  "v": "func(http.ResponseWriter, *http.Request)"
+                },
+                {
+                  "t": "text",
+                  "v": " can serve HTTP requests."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Explicit "
+                    },
+                    {
+                      "t": "code",
+                      "v": "http.ServeMux"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Registering routes on a fresh "
+                },
+                {
+                  "t": "code",
+                  "v": "http.NewServeMux()"
+                },
+                {
+                  "t": "text",
+                  "v": " instead of the package-level "
+                },
+                {
+                  "t": "code",
+                  "v": "http.DefaultServeMux"
+                },
+                {
+                  "t": "text",
+                  "v": " keeps tests isolated and avoids exposing routes registered by third-party "
+                },
+                {
+                  "t": "code",
+                  "v": "init()"
+                },
+                {
+                  "t": "text",
+                  "v": " functions (such as "
+                },
+                {
+                  "t": "code",
+                  "v": "net/http/pprof"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "http.Server"
+                    },
+                    {
+                      "t": "text",
+                      "v": " timeouts:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "http.ListenAndServe"
+                },
+                {
+                  "t": "text",
+                  "v": " uses a server with zero timeouts. Setting "
+                },
+                {
+                  "t": "code",
+                  "v": "ReadHeaderTimeout"
+                },
+                {
+                  "t": "text",
+                  "v": " protects even a tiny local server from slow-header stalls."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "In-memory testing with "
+                    },
+                    {
+                      "t": "code",
+                      "v": "httptest"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "httptest.NewRequest"
+                },
+                {
+                  "t": "text",
+                  "v": " creates an inbound server request and "
+                },
+                {
+                  "t": "code",
+                  "v": "httptest.NewRecorder"
+                },
+                {
+                  "t": "text",
+                  "v": " captures the written status, headers, and body directly in memory."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Separating "
+        },
+        {
+          "t": "code",
+          "v": "newMux()"
+        },
+        {
+          "t": "text",
+          "v": " from "
+        },
+        {
+          "t": "code",
+          "v": "main()"
+        },
+        {
+          "t": "text",
+          "v": " lets the test exercise the exact same routing table the binary runs:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "func main() {\n\tsrv := &http.Server{\n\t\tAddr:              \"127.0.0.1:8000\",\n\t\tHandler:           newMux(),\n\t\tReadHeaderTimeout: 5 * time.Second,\n\t}\n\tlog.Printf(\"Listening on http://%s\", srv.Addr)\n\tlog.Fatal(srv.ListenAndServe())\n}\n\nfunc handler(w http.ResponseWriter, r *http.Request) {\n\tw.Header().Set(\"Content-Type\", \"text/plain; charset=utf-8\")\n\tw.Header().Set(\"X-Content-Type-Options\", \"nosniff\")\n\tfmt.Fprintf(w, \"URL.Path = %q\\n\", r.URL.Path)\n}"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "And the test invokes "
+        },
+        {
+          "t": "code",
+          "v": "newMux().ServeHTTP(rec, req)"
+        },
+        {
+          "t": "text",
+          "v": " directly:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "req := httptest.NewRequest(http.MethodGet, \"/hello\", nil)\nrec := httptest.NewRecorder()\nnewMux().ServeHTTP(rec, req)\n\nres := rec.Result()\ndefer res.Body.Close()\nbody, err := io.ReadAll(res.Body)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Deprecated "
+                    },
+                    {
+                      "t": "code",
+                      "v": "io/ioutil.ReadAll"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original test imported "
+                },
+                {
+                  "t": "code",
+                  "v": "io/ioutil"
+                },
+                {
+                  "t": "text",
+                  "v": "; in modern Go, "
+                },
+                {
+                  "t": "code",
+                  "v": "io.ReadAll"
+                },
+                {
+                  "t": "text",
+                  "v": " is the drop-in replacement."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Forgetting "
+                    },
+                    {
+                      "t": "code",
+                      "v": "Content-Type"
+                    },
+                    {
+                      "t": "text",
+                      "v": " on reflected input:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Setting "
+                },
+                {
+                  "t": "code",
+                  "v": "Content-Type: text/plain; charset=utf-8"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "X-Content-Type-Options: nosniff"
+                },
+                {
+                  "t": "text",
+                  "v": " prevents browsers from trying to MIME-sniff reflected paths as HTML."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Listening on "
+                    },
+                    {
+                      "t": "code",
+                      "v": "0.0.0.0"
+                    },
+                    {
+                      "t": "text",
+                      "v": " during local practice:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Binding explicitly to "
+                },
+                {
+                  "t": "code",
+                  "v": "127.0.0.1:8000"
+                },
+                {
+                  "t": "text",
+                  "v": " (rather than "
+                },
+                {
+                  "t": "code",
+                  "v": ":8000"
+                },
+                {
+                  "t": "text",
+                  "v": ") avoids exposing an unauthenticated practice server to the local network."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Not checking "
+                    },
+                    {
+                      "t": "code",
+                      "v": "res.StatusCode"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Always assert the HTTP status alongside the body; "
+                },
+                {
+                  "t": "code",
+                  "v": "httptest.NewRecorder"
+                },
+                {
+                  "t": "text",
+                  "v": " defaults to "
+                },
+                {
+                  "t": "code",
+                  "v": "200"
+                },
+                {
+                  "t": "text",
+                  "v": ", which can mask an accidental error response if you only search for a short substring like "
+                },
+                {
+                  "t": "code",
+                  "v": "\"URL\""
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/03-http-server\ngo run ./exercises/03-http-server\n# In a second terminal:\ncurl http://127.0.0.1:8000/hello"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "GET /healthz"
+                },
+                {
+                  "t": "text",
+                  "v": " endpoint using Go 1.22's method-aware "
+                },
+                {
+                  "t": "code",
+                  "v": "http.ServeMux"
+                },
+                {
+                  "t": "text",
+                  "v": " routing ("
+                },
+                {
+                  "t": "code",
+                  "v": "mux.HandleFunc(\"GET /healthz\", ...)"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Return "
+                },
+                {
+                  "t": "code",
+                  "v": "405 Method Not Allowed"
+                },
+                {
+                  "t": "text",
+                  "v": " for non-"
+                },
+                {
+                  "t": "code",
+                  "v": "GET"
+                },
+                {
+                  "t": "text",
+                  "v": " requests and add a table-driven test."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "references",
+      "runs": [
+        {
+          "t": "text",
+          "v": "References"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "link",
+                  "href": "https://golang.cafe/blog/golang-httptest-example.html",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "golang.cafe httptest example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

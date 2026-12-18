@@ -1,0 +1,722 @@
+{
+  "meta": {
+    "id": "06-advent-of-code",
+    "number": 6,
+    "title": "Advent of Code Input Parsing",
+    "subtitle": "Parsing blank-line groups with strings.Split and strconv.Atoi, plus lookup maps for scoring",
+    "group": "Algorithms & Text",
+    "exercise": "exercises/06-advent-of-code",
+    "run": "go test -v ./exercises/06-advent-of-code",
+    "test": "go test -v ./exercises/06-advent-of-code",
+    "estimated_minutes": 10,
+    "tags": [
+      "strings",
+      "maps",
+      "strconv",
+      "advent-of-code"
+    ],
+    "optional": false,
+    "source_md": "lessons/06-advent-of-code.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    },
+    {
+      "id": "references",
+      "level": 2,
+      "text": "References"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Solve two Advent of Code 2022 puzzles (Day 1 Part 1: Calorie Counting; Day 2 Part 1: Rock Paper Scissors) using Go's "
+        },
+        {
+          "t": "code",
+          "v": "strings"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "strconv"
+        },
+        {
+          "t": "text",
+          "v": ", and "
+        },
+        {
+          "t": "code",
+          "v": "map"
+        },
+        {
+          "t": "text",
+          "v": " types."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Splitting structured text:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Day 1 separates elves with blank lines ("
+                },
+                {
+                  "t": "code",
+                  "v": "\"\\n\\n\""
+                },
+                {
+                  "t": "text",
+                  "v": ") and individual snacks with single newlines ("
+                },
+                {
+                  "t": "code",
+                  "v": "\"\\n\""
+                },
+                {
+                  "t": "text",
+                  "v": "). Calling "
+                },
+                {
+                  "t": "code",
+                  "v": "strings.TrimSpace"
+                },
+                {
+                  "t": "text",
+                  "v": " on the file and each line handles trailing newlines and Windows "
+                },
+                {
+                  "t": "code",
+                  "v": "\\r\\n"
+                },
+                {
+                  "t": "text",
+                  "v": " endings cleanly."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Explicit conversion errors:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "strconv.Atoi"
+                },
+                {
+                  "t": "text",
+                  "v": " returns an error on non-integer text. Propagating that error (instead of silently continuing) catches malformed input right away."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Lookup tables over nested "
+                    },
+                    {
+                      "t": "code",
+                      "v": "if"
+                    },
+                    {
+                      "t": "text",
+                      "v": "/"
+                    },
+                    {
+                      "t": "code",
+                      "v": "switch"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Day 2 only has "
+                },
+                {
+                  "t": "code",
+                  "v": "3 x 3 = 9"
+                },
+                {
+                  "t": "text",
+                  "v": " possible rounds. Storing the precomputed scores in a package-level "
+                },
+                {
+                  "t": "code",
+                  "v": "map[string]int"
+                },
+                {
+                  "t": "text",
+                  "v": " keeps the scoring loop to a few lines and makes every outcome easy to audit."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Go's "
+                    },
+                    {
+                      "t": "code",
+                      "v": "testdata/"
+                    },
+                    {
+                      "t": "text",
+                      "v": " convention:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The "
+                },
+                {
+                  "t": "code",
+                  "v": "go"
+                },
+                {
+                  "t": "text",
+                  "v": " tool automatically ignores any directory named "
+                },
+                {
+                  "t": "code",
+                  "v": "testdata"
+                },
+                {
+                  "t": "text",
+                  "v": ", and runs tests with the package directory as the working directory -- so "
+                },
+                {
+                  "t": "code",
+                  "v": "\"testdata/day1.txt\""
+                },
+                {
+                  "t": "text",
+                  "v": " works reliably whether you run "
+                },
+                {
+                  "t": "code",
+                  "v": "go test ./..."
+                },
+                {
+                  "t": "text",
+                  "v": " from the repo root or inside the package."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "In Day 2, lifting "
+        },
+        {
+          "t": "code",
+          "v": "rpsScores"
+        },
+        {
+          "t": "text",
+          "v": " to package scope avoids rebuilding the map on every call, and missing keys cleanly evaluate to "
+        },
+        {
+          "t": "code",
+          "v": "0"
+        },
+        {
+          "t": "text",
+          "v": " (Go's zero value for "
+        },
+        {
+          "t": "code",
+          "v": "int"
+        },
+        {
+          "t": "text",
+          "v": "):"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "var rpsScores = map[string]int{\n\t\"A X\": 3 + 1, \"A Y\": 6 + 2, \"A Z\": 0 + 3,\n\t\"B X\": 0 + 1, \"B Y\": 3 + 2, \"B Z\": 6 + 3,\n\t\"C X\": 6 + 1, \"C Y\": 0 + 2, \"C Z\": 3 + 3,\n}\n\nfunc doDay2(resourceFile string) (int, error) {\n\tin, err := os.ReadFile(resourceFile)\n\tif err != nil {\n\t\treturn -1, fmt.Errorf(\"read %s: %w\", resourceFile, err)\n\t}\n\n\ttotal := 0\n\tfor _, line := range strings.Split(string(in), \"\\n\") {\n\t\tround := strings.TrimSpace(line)\n\t\tif round == \"\" {\n\t\t\tcontinue\n\t\t}\n\t\ttotal += rpsScores[round]\n\t}\n\treturn total, nil\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Ignored function parameter in "
+                    },
+                    {
+                      "t": "code",
+                      "v": "doDay2"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original "
+                },
+                {
+                  "t": "code",
+                  "v": "doDay2(resourceFile string)"
+                },
+                {
+                  "t": "text",
+                  "v": " accepted a filename parameter and then hardcoded "
+                },
+                {
+                  "t": "code",
+                  "v": "ioutil.ReadFile(\"resources/day2.txt\")"
+                },
+                {
+                  "t": "text",
+                  "v": " inside the body. Because the only test happened to pass "
+                },
+                {
+                  "t": "code",
+                  "v": "\"resources/day2.txt\""
+                },
+                {
+                  "t": "text",
+                  "v": ", it went unnoticed! "
+                },
+                {
+                  "t": "code",
+                  "v": "TestDoDay2UsesProvidedPath"
+                },
+                {
+                  "t": "text",
+                  "v": " now guards against that regression using a tiny file in "
+                },
+                {
+                  "t": "code",
+                  "v": "t.TempDir()"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Deprecated "
+                    },
+                    {
+                      "t": "code",
+                      "v": "io/ioutil.ReadFile"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Replaced with "
+                },
+                {
+                  "t": "code",
+                  "v": "os.ReadFile"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Silent error swallowing in "
+                    },
+                    {
+                      "t": "code",
+                      "v": "doDay1"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Skipping "
+                },
+                {
+                  "t": "code",
+                  "v": "strconv.Atoi"
+                },
+                {
+                  "t": "text",
+                  "v": " errors was only needed to ignore trailing blank lines; trimming whitespace first lets us skip empty lines explicitly and return an error on bad tokens."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Using "
+                    },
+                    {
+                      "t": "code",
+                      "v": "t.Errorf"
+                    },
+                    {
+                      "t": "text",
+                      "v": " instead of "
+                    },
+                    {
+                      "t": "code",
+                      "v": "t.Fatalf"
+                    },
+                    {
+                      "t": "text",
+                      "v": " after an unexpected error:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " When setup or the call under test returns an error, "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Fatalf"
+                },
+                {
+                  "t": "text",
+                  "v": " stops that test cleanly instead of piling on a bogus secondary failure."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/06-advent-of-code"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add "
+                },
+                {
+                  "t": "code",
+                  "v": "doDay1Part2"
+                },
+                {
+                  "t": "text",
+                  "v": " to return the sum of the top three elves' calories (using "
+                },
+                {
+                  "t": "code",
+                  "v": "slices.Sort"
+                },
+                {
+                  "t": "text",
+                  "v": " from the Go 1.21+ standard library)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add "
+                },
+                {
+                  "t": "code",
+                  "v": "doDay2Part2"
+                },
+                {
+                  "t": "text",
+                  "v": ", where "
+                },
+                {
+                  "t": "code",
+                  "v": "X"
+                },
+                {
+                  "t": "text",
+                  "v": "/"
+                },
+                {
+                  "t": "code",
+                  "v": "Y"
+                },
+                {
+                  "t": "text",
+                  "v": "/"
+                },
+                {
+                  "t": "code",
+                  "v": "Z"
+                },
+                {
+                  "t": "text",
+                  "v": " mean lose, draw, and win instead of rock, paper, and scissors."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "references",
+      "runs": [
+        {
+          "t": "text",
+          "v": "References"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "link",
+                  "href": "https://adventofcode.com/2022",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Advent of Code 2022"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

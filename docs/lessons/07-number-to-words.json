@@ -1,0 +1,810 @@
+{
+  "meta": {
+    "id": "07-number-to-words",
+    "number": 7,
+    "title": "Converting Integers to English Words",
+    "subtitle": "Digit decomposition, fixed lookup arrays, boundary checks, and table-driven stdlib tests",
+    "group": "Algorithms & Text",
+    "exercise": "exercises/07-number-to-words",
+    "run": "go test -v ./exercises/07-number-to-words",
+    "test": "go test -v ./exercises/07-number-to-words",
+    "estimated_minutes": 10,
+    "tags": [
+      "strings",
+      "slices",
+      "tdd",
+      "testing"
+    ],
+    "optional": false,
+    "source_md": "lessons/07-number-to-words.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Convert an unsigned integer in "
+        },
+        {
+          "t": "code",
+          "v": "[0, 9999]"
+        },
+        {
+          "t": "text",
+          "v": " into its English wording (for example, "
+        },
+        {
+          "t": "code",
+          "v": "7068"
+        },
+        {
+          "t": "text",
+          "v": " becomes "
+        },
+        {
+          "t": "code",
+          "v": "\"seven-thousand, sixty-eight\""
+        },
+        {
+          "t": "text",
+          "v": ") and verify the rules with table-driven tests (originally "
+        },
+        {
+          "t": "code",
+          "v": "nlp-converter"
+        },
+        {
+          "t": "text",
+          "v": ")."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Digit decomposition with "
+                    },
+                    {
+                      "t": "code",
+                      "v": "/"
+                    },
+                    {
+                      "t": "text",
+                      "v": " and "
+                    },
+                    {
+                      "t": "code",
+                      "v": "%"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Integer division and modulo split a base-10 number cleanly into "
+                },
+                {
+                  "t": "code",
+                  "v": "thousands := number / 1000"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "hundreds := (number % 1000) / 100"
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "code",
+                  "v": "remainder := number % 100"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Fixed arrays vs. maps for dense indices:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " When keys are contiguous integers starting at "
+                },
+                {
+                  "t": "code",
+                  "v": "0"
+                },
+                {
+                  "t": "text",
+                  "v": ", a package-level array ("
+                },
+                {
+                  "t": "code",
+                  "v": "[...]string{\"zero\", \"one\", ...}"
+                },
+                {
+                  "t": "text",
+                  "v": ") is faster than a "
+                },
+                {
+                  "t": "code",
+                  "v": "map[uint]string"
+                },
+                {
+                  "t": "text",
+                  "v": " and avoids allocating a fresh map on every function call."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Building strings with "
+                    },
+                    {
+                      "t": "code",
+                      "v": "[]string"
+                    },
+                    {
+                      "t": "text",
+                      "v": " + "
+                    },
+                    {
+                      "t": "code",
+                      "v": "strings.Join"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Collecting only the non-empty segments ("
+                },
+                {
+                  "t": "code",
+                  "v": "hundreds"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "tens/teens/ones"
+                },
+                {
+                  "t": "text",
+                  "v": ") and joining them with "
+                },
+                {
+                  "t": "code",
+                  "v": "\" \""
+                },
+                {
+                  "t": "text",
+                  "v": " avoids awkward post-processing like "
+                },
+                {
+                  "t": "code",
+                  "v": "strings.Replace(..., \"  \", \" \", -1)"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "strings.TrimRight"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Explicit boundary errors:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Checking "
+                },
+                {
+                  "t": "code",
+                  "v": "if number >= 10000"
+                },
+                {
+                  "t": "text",
+                  "v": " at the top of the function makes the supported domain explicit instead of silently truncating higher digits."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Stdlib tests vs. "
+                    },
+                    {
+                      "t": "code",
+                      "v": "testify"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original test file imported "
+                },
+                {
+                  "t": "code",
+                  "v": "github.com/stretchr/testify/assert"
+                },
+                {
+                  "t": "text",
+                  "v": " solely for "
+                },
+                {
+                  "t": "code",
+                  "v": "assert.Equal"
+                },
+                {
+                  "t": "text",
+                  "v": ". Dropping it for a plain "
+                },
+                {
+                  "t": "code",
+                  "v": "if got != tc.want { t.Errorf(...) }"
+                },
+                {
+                  "t": "text",
+                  "v": " keeps "
+                },
+                {
+                  "t": "code",
+                  "v": "GoPractice"
+                },
+                {
+                  "t": "text",
+                  "v": " at zero external dependencies (which is also standard Go idiom for small packages)."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Handling "
+        },
+        {
+          "t": "code",
+          "v": "10..19"
+        },
+        {
+          "t": "text",
+          "v": " (teens) separately from "
+        },
+        {
+          "t": "code",
+          "v": "20..99"
+        },
+        {
+          "t": "text",
+          "v": " inside a tagless "
+        },
+        {
+          "t": "code",
+          "v": "switch"
+        },
+        {
+          "t": "text",
+          "v": " keeps the branching shallow:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "var lowParts []string\nif hundreds > 0 {\n\tlowParts = append(lowParts, onesWords[hundreds]+\"-hundred\")\n}\n\nswitch {\ncase remainder >= 20:\n\ttens := remainder / 10\n\tones := remainder % 10\n\tif ones == 0 {\n\t\tlowParts = append(lowParts, tensWords[tens])\n\t} else {\n\t\tlowParts = append(lowParts, tensWords[tens]+\"-\"+onesWords[ones])\n\t}\ncase remainder >= 10:\n\tlowParts = append(lowParts, teenWords[remainder-10])\ncase remainder > 0:\n\tlowParts = append(lowParts, onesWords[remainder])\n}"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "At the end, if "
+        },
+        {
+          "t": "code",
+          "v": "thousands > 0"
+        },
+        {
+          "t": "text",
+          "v": ", we only append "
+        },
+        {
+          "t": "code",
+          "v": "\", \" + low"
+        },
+        {
+          "t": "text",
+          "v": " when "
+        },
+        {
+          "t": "code",
+          "v": "low != \"\""
+        },
+        {
+          "t": "text",
+          "v": ", so "
+        },
+        {
+          "t": "code",
+          "v": "1000"
+        },
+        {
+          "t": "text",
+          "v": " produces "
+        },
+        {
+          "t": "code",
+          "v": "\"one-thousand\""
+        },
+        {
+          "t": "text",
+          "v": " instead of "
+        },
+        {
+          "t": "code",
+          "v": "\"one-thousand, \""
+        },
+        {
+          "t": "text",
+          "v": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Trailing comma on exact thousands ("
+                    },
+                    {
+                      "t": "code",
+                      "v": "1000"
+                    },
+                    {
+                      "t": "text",
+                      "v": ", "
+                    },
+                    {
+                      "t": "code",
+                      "v": "2000"
+                    },
+                    {
+                      "t": "text",
+                      "v": "):"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original "
+                },
+                {
+                  "t": "code",
+                  "v": "fmt.Sprintf(\"%s, %s %s%s\", ...)"
+                },
+                {
+                  "t": "text",
+                  "v": " always emitted "
+                },
+                {
+                  "t": "code",
+                  "v": "\", \""
+                },
+                {
+                  "t": "text",
+                  "v": " even when "
+                },
+                {
+                  "t": "code",
+                  "v": "hundreds"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "tens"
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "code",
+                  "v": "ones"
+                },
+                {
+                  "t": "text",
+                  "v": " were all zero."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Silent truncation for "
+                    },
+                    {
+                      "t": "code",
+                      "v": ">= 10000"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Dividing "
+                },
+                {
+                  "t": "code",
+                  "v": "12345 / 1000"
+                },
+                {
+                  "t": "text",
+                  "v": " yielded "
+                },
+                {
+                  "t": "code",
+                  "v": "12"
+                },
+                {
+                  "t": "text",
+                  "v": ", which missed the "
+                },
+                {
+                  "t": "code",
+                  "v": "thousandsMap"
+                },
+                {
+                  "t": "text",
+                  "v": " lookup ("
+                },
+                {
+                  "t": "code",
+                  "v": "1..9"
+                },
+                {
+                  "t": "text",
+                  "v": ") and returned "
+                },
+                {
+                  "t": "code",
+                  "v": "\", three-hundred forty-five\""
+                },
+                {
+                  "t": "text",
+                  "v": " with a "
+                },
+                {
+                  "t": "code",
+                  "v": "nil"
+                },
+                {
+                  "t": "text",
+                  "v": " error. Always validate inputs at the boundary."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Reallocating four lookup maps per call:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Moving constant lookup tables to package scope keeps the function shorter and allocation-free on lookups."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/07-number-to-words"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Extend "
+                },
+                {
+                  "t": "code",
+                  "v": "IntegerToWordedString"
+                },
+                {
+                  "t": "text",
+                  "v": " to handle up to "
+                },
+                {
+                  "t": "code",
+                  "v": "999_999"
+                },
+                {
+                  "t": "text",
+                  "v": " by factoring out a helper "
+                },
+                {
+                  "t": "code",
+                  "v": "underThousand(n uint) string"
+                },
+                {
+                  "t": "text",
+                  "v": " and reusing it for both the thousands and ones groups."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "ConvertSigned(n int)"
+                },
+                {
+                  "t": "text",
+                  "v": " wrapper that prepends "
+                },
+                {
+                  "t": "code",
+                  "v": "\"negative \""
+                },
+                {
+                  "t": "text",
+                  "v": " for negative numbers (watch out for "
+                },
+                {
+                  "t": "code",
+                  "v": "math.MinInt"
+                },
+                {
+                  "t": "text",
+                  "v": "!)."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go08-01",
+    "topic": "WaitGroup ordering",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why must `q.wg.Add(1)` be called *before* `go q.execute()` rather than as the first line inside `execute()`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Otherwise `q.Close()` (`q.wg.Wait()`) could run before the new goroutine starts and return early while work is still pending.",
+        "rationale": "Correct: Calling `Add` concurrently with `Wait` when the counter is zero can also panic under the race detector."
+      },
+      {
+        "id": "b",
+        "text": "Because `sync.WaitGroup.Add` cannot be called from any goroutine other than `main`.",
+        "rationale": "Incorrect: Any goroutine may call `Add`, as long as it happens before `Wait` is called (while the counter is positive or prior to launching the worker)."
+      },
+      {
+        "id": "c",
+        "text": "Because `go q.execute()` copies `q.wg` by value.",
+        "rationale": "Incorrect: `execute` has a pointer receiver `*Queue`, so it shares `q.wg`."
+      },
+      {
+        "id": "d",
+        "text": "Because `Add(1)` refuses to run without holding `q.mu`.",
+        "rationale": "Incorrect: `sync.WaitGroup` is safe for concurrent use on its own (respecting the `Add`-before-`Wait` rule)."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Always call `wg.Add(1)` in the spawning goroutine before the `go` statement, and `defer wg.Done()` at the top of the spawned goroutine.",
+    "lesson_id": "08-callback-queue"
+  },
+  {
+    "id": "go08-02",
+    "topic": "Spin-waiting",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "What are the two problems with the original `func (b *Queue) Close() { for b.numOps > 0 {} }`?",
+    "code": "func (b *Queue) Close() {\n\tfor b.numOps > 0 {\n\t}\n}",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "It burns CPU in a busy-wait loop and introduces a data race on `b.numOps`.",
+        "rationale": "Correct: Without synchronization, `go test -race` flags it and the compiler is not even required to reload `b.numOps` from memory."
+      },
+      {
+        "id": "b",
+        "text": "It sleeps for exactly 1 second and then panics.",
+        "rationale": "Incorrect: There is no sleep or panic; it spins continuously."
+      },
+      {
+        "id": "c",
+        "text": "It only compiles on Windows.",
+        "rationale": "Incorrect: Empty `for` loops compile on every platform, which makes the bug easy to overlook."
+      },
+      {
+        "id": "d",
+        "text": "It automatically releases all mutexes held by other goroutines.",
+        "rationale": "Incorrect: It does not touch any mutex."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Replace busy-wait loops on shared integers with `sync.WaitGroup.Wait()`, channels, or `sync.Cond`.",
+    "lesson_id": "08-callback-queue"
+  },
+  {
+    "id": "go08-03",
+    "topic": "Backing-array retention",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "In `dequeue()`, why does the code write `q.ops[0] = queueOperation{}` right before `q.ops = q.ops[1:]`?",
+    "code": "op := q.ops[0]\nq.ops[0] = queueOperation{}\nq.ops = q.ops[1:]",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "To shrink the backing array's capacity immediately by one slot.",
+        "rationale": "Incorrect: Re-slicing `q.ops[1:]` still references the same backing array; zeroing the slot does not shrink capacity."
+      },
+      {
+        "id": "b",
+        "text": "To clear the `Datum` and callback pointers so the garbage collector can reclaim them even while the backing array stays alive.",
+        "rationale": "Correct: Without zeroing `q.ops[0]`, the unused prefix of the backing array keeps referencing popped values until the slice is reallocated."
+      },
+      {
+        "id": "c",
+        "text": "Because `q.ops[1:]` panics if `q.ops[0]` is non-zero.",
+        "rationale": "Incorrect: Re-slicing works regardless of the value in `q.ops[0]`."
+      },
+      {
+        "id": "d",
+        "text": "To notify `q.wg` that one item was removed.",
+        "rationale": "Incorrect: `q.wg.Done()` is deferred in `execute()`."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Zeroing popped elements of a slice-backed queue prevents subtle memory leaks when elements contain pointers, interfaces, or closures.",
+    "lesson_id": "08-callback-queue"
+  },
+  {
+    "id": "go08-04",
+    "topic": "Lock granularity",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "In `execute()`, `q.mu` is unlocked *before* invoking `workFn()` and `op.fn(op.status)` so multiple workers can execute their work concurrently.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Correct: Holding `q.mu` during `workFn()` would serialize all goroutines (and risk deadlock if a callback called `q.Do` again)."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Incorrect: `dequeue()` uses `defer q.mu.Unlock()`, so the lock is released before `workFn()` runs."
+      }
+    ],
+    "correct_option_id": "true",
+    "solution": "Keep critical sections short: lock while touching shared queue state, then release the lock before running slow work or user callbacks.",
+    "lesson_id": "08-callback-queue"
+  },
+  {
+    "id": "go08-05",
+    "topic": "Random numbers in Go",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Starting in Go 1.20, what is true about calling `rand.Intn` from the standard `math/rand` package across multiple goroutines?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "The top-level generator is automatically seeded and safe for concurrent use (though not cryptographically secure).",
+        "rationale": "Correct: Use `crypto/rand` for tokens or secrets; for harmless delays or simulations, top-level `math/rand` (or `math/rand/v2` in Go 1.22+) is safe and seeded."
+      },
+      {
+        "id": "b",
+        "text": "It still requires calling `rand.Seed(time.Now().UnixNano())` in every function.",
+        "rationale": "Incorrect: `rand.Seed` was deprecated in Go 1.20 because the global generator is auto-seeded."
+      },
+      {
+        "id": "c",
+        "text": "It causes a data race unless wrapped in your own `sync.Mutex`.",
+        "rationale": "Incorrect: Only a *private* `*rand.Rand` created via `rand.New(...)` is unsafe for concurrent use; the top-level functions are locked internally."
+      },
+      {
+        "id": "d",
+        "text": "It should be used to generate session cookies and API keys.",
+        "rationale": "Incorrect: `math/rand` is not cryptographically secure; always use `crypto/rand` for security-sensitive values."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Top-level `math/rand` is auto-seeded and goroutine-safe since Go 1.20; use `crypto/rand` whenever unpredictability matters for security.",
+    "lesson_id": "08-callback-queue"
+  }
+]

@@ -1,0 +1,752 @@
+{
+  "meta": {
+    "id": "04-channels",
+    "number": 4,
+    "title": "Ping-Ponging Messages with Channels",
+    "subtitle": "Coordinating two goroutines with unbuffered channels, directional types, and clean shutdown",
+    "group": "Concurrency & CLI",
+    "exercise": "exercises/04-channels",
+    "run": "go run ./exercises/04-channels",
+    "test": "go test -race -v ./exercises/04-channels",
+    "estimated_minutes": 15,
+    "tags": [
+      "goroutines",
+      "channels",
+      "concurrency",
+      "kata"
+    ],
+    "optional": false,
+    "source_md": "lessons/04-channels.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Take a string and emit each character in order by passing the current index back and forth between two goroutines ("
+        },
+        {
+          "t": "code",
+          "v": "c1"
+        },
+        {
+          "t": "text",
+          "v": " and "
+        },
+        {
+          "t": "code",
+          "v": "c2"
+        },
+        {
+          "t": "text",
+          "v": ") over unbuffered channels (originally Kata 4)."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Unbuffered channels synchronize:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " A send ("
+                },
+                {
+                  "t": "code",
+                  "v": "ch <- v"
+                },
+                {
+                  "t": "text",
+                  "v": ") on "
+                },
+                {
+                  "t": "code",
+                  "v": "make(chan int)"
+                },
+                {
+                  "t": "text",
+                  "v": " blocks until another goroutine receives ("
+                },
+                {
+                  "t": "code",
+                  "v": "<-ch"
+                },
+                {
+                  "t": "text",
+                  "v": "). That rendezvous guarantee is what keeps "
+                },
+                {
+                  "t": "code",
+                  "v": "c1"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "c2"
+                },
+                {
+                  "t": "text",
+                  "v": " strictly alternating without needing a mutex."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Directional channel parameters:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Writing "
+                },
+                {
+                  "t": "code",
+                  "v": "in <-chan int"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "other chan<- int"
+                },
+                {
+                  "t": "text",
+                  "v": " makes the compiler enforce which goroutine reads and which writes (and only senders may call "
+                },
+                {
+                  "t": "code",
+                  "v": "close"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "The sender closes the channel:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Closing a channel from a receiver or from two competing senders risks a panic ("
+                },
+                {
+                  "t": "code",
+                  "v": "send on closed channel"
+                },
+                {
+                  "t": "text",
+                  "v": " or "
+                },
+                {
+                  "t": "code",
+                  "v": "close of closed channel"
+                },
+                {
+                  "t": "text",
+                  "v": "). Here, each worker owns the send side of "
+                },
+                {
+                  "t": "code",
+                  "v": "other"
+                },
+                {
+                  "t": "text",
+                  "v": ", and a separate coordinator closes "
+                },
+                {
+                  "t": "code",
+                  "v": "out"
+                },
+                {
+                  "t": "text",
+                  "v": " only after "
+                },
+                {
+                  "t": "code",
+                  "v": "wg.Wait()"
+                },
+                {
+                  "t": "text",
+                  "v": " returns."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Runes vs. bytes:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Indexing a "
+                },
+                {
+                  "t": "code",
+                  "v": "string"
+                },
+                {
+                  "t": "text",
+                  "v": " directly ("
+                },
+                {
+                  "t": "code",
+                  "v": "message[i]"
+                },
+                {
+                  "t": "text",
+                  "v": ") yields raw UTF-8 bytes, splitting multi-byte characters like "
+                },
+                {
+                  "t": "code",
+                  "v": "'é'"
+                },
+                {
+                  "t": "text",
+                  "v": " in half. Converting to "
+                },
+                {
+                  "t": "code",
+                  "v": "[]rune(message)"
+                },
+                {
+                  "t": "text",
+                  "v": " handles Unicode code points cleanly."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "code",
+          "v": "relay"
+        },
+        {
+          "t": "text",
+          "v": " loops with "
+        },
+        {
+          "t": "code",
+          "v": "for i := range in"
+        },
+        {
+          "t": "text",
+          "v": ", which stops automatically when "
+        },
+        {
+          "t": "code",
+          "v": "in"
+        },
+        {
+          "t": "text",
+          "v": " is closed:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "func relay(runes []rune, name string, in <-chan int, other chan<- int, out chan<- string, wg *sync.WaitGroup) {\n\tdefer wg.Done()\n\n\tfor i := range in {\n\t\tif i >= len(runes) {\n\t\t\t// Signal the peer to stop; we are the sole sender on other.\n\t\t\tclose(other)\n\t\t\treturn\n\t\t}\n\t\tout <- fmt.Sprintf(\"%s: %c\", name, runes[i])\n\t\tother <- i + 1\n\t}\n}"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "In "
+        },
+        {
+          "t": "code",
+          "v": "passMessagesBetweenGoroutines"
+        },
+        {
+          "t": "text",
+          "v": ", an empty input returns "
+        },
+        {
+          "t": "code",
+          "v": "nil"
+        },
+        {
+          "t": "text",
+          "v": " right away. Otherwise, "
+        },
+        {
+          "t": "code",
+          "v": "main"
+        },
+        {
+          "t": "text",
+          "v": " launches both workers plus a small closer goroutine ("
+        },
+        {
+          "t": "code",
+          "v": "wg.Wait(); close(out)"
+        },
+        {
+          "t": "text",
+          "v": "), sends "
+        },
+        {
+          "t": "code",
+          "v": "0"
+        },
+        {
+          "t": "text",
+          "v": " into "
+        },
+        {
+          "t": "code",
+          "v": "c1"
+        },
+        {
+          "t": "text",
+          "v": ", and ranges over "
+        },
+        {
+          "t": "code",
+          "v": "out"
+        },
+        {
+          "t": "text",
+          "v": " to collect the lines in a deterministic "
+        },
+        {
+          "t": "code",
+          "v": "[]string"
+        },
+        {
+          "t": "text",
+          "v": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Spinning forever on a closed channel:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original loop wrote "
+                },
+                {
+                  "t": "code",
+                  "v": "for { if i, ok := <-c; ok { ... } }"
+                },
+                {
+                  "t": "text",
+                  "v": " with no "
+                },
+                {
+                  "t": "code",
+                  "v": "else"
+                },
+                {
+                  "t": "text",
+                  "v": " branch. Receiving from a closed channel never blocks -- it immediately returns "
+                },
+                {
+                  "t": "code",
+                  "v": "(0, false)"
+                },
+                {
+                  "t": "text",
+                  "v": " forever, pinning a CPU core and leaking the peer goroutine. Using "
+                },
+                {
+                  "t": "code",
+                  "v": "for i := range in"
+                },
+                {
+                  "t": "text",
+                  "v": " eliminates that bug completely."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Closing a shared output channel from inside a worker:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " When "
+                },
+                {
+                  "t": "code",
+                  "v": "c1"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "c2"
+                },
+                {
+                  "t": "text",
+                  "v": " both called "
+                },
+                {
+                  "t": "code",
+                  "v": "close(p)"
+                },
+                {
+                  "t": "text",
+                  "v": " (or closed "
+                },
+                {
+                  "t": "code",
+                  "v": "c"
+                },
+                {
+                  "t": "text",
+                  "v": " while the other exited), the second "
+                },
+                {
+                  "t": "code",
+                  "v": "close"
+                },
+                {
+                  "t": "text",
+                  "v": " would panic. Letting a single goroutine call "
+                },
+                {
+                  "t": "code",
+                  "v": "close(out)"
+                },
+                {
+                  "t": "text",
+                  "v": " after "
+                },
+                {
+                  "t": "code",
+                  "v": "wg.Wait()"
+                },
+                {
+                  "t": "text",
+                  "v": " guarantees "
+                },
+                {
+                  "t": "code",
+                  "v": "out"
+                },
+                {
+                  "t": "text",
+                  "v": " closes once, after every send has finished."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Testing without assertions:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Returning "
+                },
+                {
+                  "t": "code",
+                  "v": "[]string"
+                },
+                {
+                  "t": "text",
+                  "v": " from "
+                },
+                {
+                  "t": "code",
+                  "v": "passMessagesBetweenGoroutines"
+                },
+                {
+                  "t": "text",
+                  "v": " lets "
+                },
+                {
+                  "t": "code",
+                  "v": "TestPassMessagesBetweenGoroutines"
+                },
+                {
+                  "t": "text",
+                  "v": " verify exact alternation for empty, single-rune, even, odd, and multi-byte UTF-8 inputs under "
+                },
+                {
+                  "t": "code",
+                  "v": "-race"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -race -v ./exercises/04-channels\ngo run ./exercises/04-channels"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Generalize the relay to "
+                },
+                {
+                  "t": "code",
+                  "v": "N"
+                },
+                {
+                  "t": "text",
+                  "v": " goroutines arranged in a ring ("
+                },
+                {
+                  "t": "code",
+                  "v": "channels[i]"
+                },
+                {
+                  "t": "text",
+                  "v": " sends to "
+                },
+                {
+                  "t": "code",
+                  "v": "channels[(i+1)%N]"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "context.Context"
+                },
+                {
+                  "t": "text",
+                  "v": " parameter and cancel partway through a long string without leaking goroutines."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

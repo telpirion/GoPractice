@@ -1,0 +1,851 @@
+{
+  "meta": {
+    "id": "09-file-search",
+    "number": 9,
+    "title": "Concurrent CLI File Search",
+    "subtitle": "Walking directories with filepath.WalkDir, compiling escaped regexes once, and bounded goroutine pools",
+    "group": "Concurrency & CLI",
+    "exercise": "exercises/09-file-search",
+    "run": "go run ./exercises/09-file-search --repo ./exercises --search \"WaitGroup,httptest\"",
+    "test": "go test -race -v ./exercises/09-file-search",
+    "estimated_minutes": 15,
+    "tags": [
+      "cli",
+      "flag",
+      "regexp",
+      "concurrency",
+      "filepath"
+    ],
+    "optional": false,
+    "source_md": "lessons/09-file-search.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Search a directory tree for one or more comma-separated terms across allow-listed source file types (including "
+        },
+        {
+          "t": "code",
+          "v": "Dockerfile"
+        },
+        {
+          "t": "text",
+          "v": "), matching terms even when split across hyphens, underscores, or multi-line comments (originally "
+        },
+        {
+          "t": "code",
+          "v": "file-search"
+        },
+        {
+          "t": "text",
+          "v": ")."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "filepath.WalkDir"
+                    },
+                    {
+                      "t": "text",
+                      "v": " over "
+                    },
+                    {
+                      "t": "code",
+                      "v": "os.ReadDir"
+                    },
+                    {
+                      "t": "text",
+                      "v": " recursion:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "WalkDir"
+                },
+                {
+                  "t": "text",
+                  "v": " walks trees efficiently without calling "
+                },
+                {
+                  "t": "code",
+                  "v": "os.Lstat"
+                },
+                {
+                  "t": "text",
+                  "v": " on every entry, handles OS path separators via "
+                },
+                {
+                  "t": "code",
+                  "v": "filepath"
+                },
+                {
+                  "t": "text",
+                  "v": ", and lets you skip entire subtrees like "
+                },
+                {
+                  "t": "code",
+                  "v": ".git"
+                },
+                {
+                  "t": "text",
+                  "v": " by returning "
+                },
+                {
+                  "t": "code",
+                  "v": "filepath.SkipDir"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Compile regexes once and escape literal input:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Compiling a "
+                },
+                {
+                  "t": "code",
+                  "v": "*regexp.Regexp"
+                },
+                {
+                  "t": "text",
+                  "v": " inside a per-file loop wastes CPU. Wrapping each whitespace-separated word with "
+                },
+                {
+                  "t": "code",
+                  "v": "regexp.QuoteMeta"
+                },
+                {
+                  "t": "text",
+                  "v": " lets you search for literal strings like "
+                },
+                {
+                  "t": "code",
+                  "v": "foo.bar (v1)"
+                },
+                {
+                  "t": "text",
+                  "v": " without parentheses or dots turning into regex syntax (or panicking on "
+                },
+                {
+                  "t": "code",
+                  "v": "regexp.MustCompile"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Bounded concurrency with a semaphore channel:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Sending an empty struct into "
+                },
+                {
+                  "t": "code",
+                  "v": "sem := make(chan struct{}, runtime.NumCPU())"
+                },
+                {
+                  "t": "text",
+                  "v": " before starting a scan caps how many files are open in memory at once, preventing "
+                },
+                {
+                  "t": "code",
+                  "v": "too many open files"
+                },
+                {
+                  "t": "text",
+                  "v": " errors on large repositories."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Deterministic output order:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Goroutines finish in arbitrary order. Sorting the collected "
+                },
+                {
+                  "t": "code",
+                  "v": "[]Match"
+                },
+                {
+                  "t": "text",
+                  "v": " slice by "
+                },
+                {
+                  "t": "code",
+                  "v": "(Term, Path)"
+                },
+                {
+                  "t": "text",
+                  "v": " makes both CLI output and unit tests reproducible."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Avoid mutating process-global state:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Keep "
+                },
+                {
+                  "t": "code",
+                  "v": "flag"
+                },
+                {
+                  "t": "text",
+                  "v": " parsing inside "
+                },
+                {
+                  "t": "code",
+                  "v": "main()"
+                },
+                {
+                  "t": "text",
+                  "v": " and pass paths explicitly into "
+                },
+                {
+                  "t": "code",
+                  "v": "searchRepo(repoDir, rawTerms)"
+                },
+                {
+                  "t": "text",
+                  "v": " so the core logic is easy to unit-test in parallel."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Each comma-separated search term is split on whitespace, escaped, and joined with "
+        },
+        {
+          "t": "code",
+          "v": "spacePattern"
+        },
+        {
+          "t": "text",
+          "v": " so "
+        },
+        {
+          "t": "code",
+          "v": "\"Vertex AI\""
+        },
+        {
+          "t": "text",
+          "v": " also matches "
+        },
+        {
+          "t": "code",
+          "v": "Vertex-AI"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Vertex_AI"
+        },
+        {
+          "t": "text",
+          "v": ", or "
+        },
+        {
+          "t": "code",
+          "v": "// Vertex\\n// AI"
+        },
+        {
+          "t": "text",
+          "v": ":"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "const spacePattern = `([-_]|\\s*\\n\\s*(#|//)\\s*|\\s*\",[\\s\\n]*\"\\s*|\\s*)`\n\ntokens := strings.Fields(term)\nescaped := make([]string, len(tokens))\nfor i, tok := range tokens {\n\tescaped[i] = regexp.QuoteMeta(tok)\n}\nre, err := regexp.Compile(strings.Join(escaped, spacePattern))"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Inside "
+        },
+        {
+          "t": "code",
+          "v": "searchRepo"
+        },
+        {
+          "t": "text",
+          "v": ", each worker reads one file, checks all compiled terms in a single pass, appends hits under "
+        },
+        {
+          "t": "code",
+          "v": "mu.Lock()"
+        },
+        {
+          "t": "text",
+          "v": ", and converts paths to forward slashes with "
+        },
+        {
+          "t": "code",
+          "v": "filepath.ToSlash"
+        },
+        {
+          "t": "text",
+          "v": " for consistent output across macOS, Linux, and Windows."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Calling "
+                    },
+                    {
+                      "t": "code",
+                      "v": "os.Chdir(*repoPath)"
+                    },
+                    {
+                      "t": "text",
+                      "v": " inside "
+                    },
+                    {
+                      "t": "code",
+                      "v": "doSearch"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Changing the process working directory broke relative "
+                },
+                {
+                  "t": "code",
+                  "v": "--repo"
+                },
+                {
+                  "t": "text",
+                  "v": " paths on the second comma-separated term and leaked state into other tests in the same process. Walking "
+                },
+                {
+                  "t": "code",
+                  "v": "repoDir"
+                },
+                {
+                  "t": "text",
+                  "v": " directly avoids "
+                },
+                {
+                  "t": "code",
+                  "v": "os.Chdir"
+                },
+                {
+                  "t": "text",
+                  "v": " completely."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Missing extensionless "
+                    },
+                    {
+                      "t": "code",
+                      "v": "Dockerfile"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original "
+                },
+                {
+                  "t": "code",
+                  "v": "strings.Split(path, \".\")"
+                },
+                {
+                  "t": "text",
+                  "v": " skipped any filename without a dot, so "
+                },
+                {
+                  "t": "code",
+                  "v": "\"Dockerfile\""
+                },
+                {
+                  "t": "text",
+                  "v": " in "
+                },
+                {
+                  "t": "code",
+                  "v": "EXTENSIONS_TO_READ"
+                },
+                {
+                  "t": "text",
+                  "v": " could never match! Checking "
+                },
+                {
+                  "t": "code",
+                  "v": "filepath.Base(path) == \"Dockerfile\""
+                },
+                {
+                  "t": "text",
+                  "v": " fixes it."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Not skipping "
+                    },
+                    {
+                      "t": "code",
+                      "v": ".git/"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Scanning "
+                },
+                {
+                  "t": "code",
+                  "v": ".git/"
+                },
+                {
+                  "t": "text",
+                  "v": " wastes time and hits internal git files."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Re-opening the output file on every match without returning on error:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original "
+                },
+                {
+                  "t": "code",
+                  "v": "printResult"
+                },
+                {
+                  "t": "text",
+                  "v": " logged an "
+                },
+                {
+                  "t": "code",
+                  "v": "os.OpenFile"
+                },
+                {
+                  "t": "text",
+                  "v": " error and then still called "
+                },
+                {
+                  "t": "code",
+                  "v": "defer f.Close()"
+                },
+                {
+                  "t": "text",
+                  "v": " on a "
+                },
+                {
+                  "t": "code",
+                  "v": "nil"
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "*os.File"
+                },
+                {
+                  "t": "text",
+                  "v": ". Collecting sorted matches and calling "
+                },
+                {
+                  "t": "code",
+                  "v": "writeMatches"
+                },
+                {
+                  "t": "text",
+                  "v": " once is faster and safer."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Using "
+                    },
+                    {
+                      "t": "code",
+                      "v": "defer recover()"
+                    },
+                    {
+                      "t": "text",
+                      "v": " instead of returning errors:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Using "
+                },
+                {
+                  "t": "code",
+                  "v": "regexp.QuoteMeta"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "regexp.Compile"
+                },
+                {
+                  "t": "text",
+                  "v": " handles bad input with normal Go errors rather than catching panics."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -race -v ./exercises/09-file-search\n\n# Search this repository for two terms:\ngo run ./exercises/09-file-search \\\n  --repo ./exercises \\\n  --search \"WaitGroup,httptest\" \\\n  --output /tmp/search-results.txt"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "--ignore-case"
+                },
+                {
+                  "t": "text",
+                  "v": " flag that prepends "
+                },
+                {
+                  "t": "code",
+                  "v": "(?i)"
+                },
+                {
+                  "t": "text",
+                  "v": " to each compiled regex."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Replace "
+                },
+                {
+                  "t": "code",
+                  "v": "os.ReadFile"
+                },
+                {
+                  "t": "text",
+                  "v": " with "
+                },
+                {
+                  "t": "code",
+                  "v": "bufio.Scanner"
+                },
+                {
+                  "t": "text",
+                  "v": " (or skip files larger than a configurable "
+                },
+                {
+                  "t": "code",
+                  "v": "--max-bytes"
+                },
+                {
+                  "t": "text",
+                  "v": " flag) so multi-hundred-megabyte JSON dumps do not spike RAM."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go03-01",
+    "topic": "ServeMux isolation",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does Lesson 3 construct `http.NewServeMux()` instead of calling `http.HandleFunc` directly?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`http.HandleFunc` cannot handle `GET` requests.",
+        "rationale": "Incorrect: `http.HandleFunc` registers on `http.DefaultServeMux`, which handles all HTTP methods."
+      },
+      {
+        "id": "b",
+        "text": "It avoids the global `http.DefaultServeMux`, keeping tests isolated and preventing routes injected by imported packages (such as `net/http/pprof`).",
+        "rationale": "Correct: Any package with an `init()` function can register handlers on `DefaultServeMux`."
+      },
+      {
+        "id": "c",
+        "text": "`http.Server` rejects a `nil` `Handler` at compile time.",
+        "rationale": "Incorrect: A `nil` `Handler` compiles and silently falls back to `http.DefaultServeMux`."
+      },
+      {
+        "id": "d",
+        "text": "`http.NewServeMux()` automatically enables TLS.",
+        "rationale": "Incorrect: TLS requires `ListenAndServeTLS` or a reverse proxy/load balancer."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Returning an explicit `*http.ServeMux` from `newMux()` keeps routing explicit, testable, and free of global side effects.",
+    "lesson_id": "03-http-server"
+  },
+  {
+    "id": "go03-02",
+    "topic": "Server timeouts",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "Calling `http.ListenAndServe(addr, handler)` starts a server with no read or write timeouts by default.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Correct: Use an explicit `&http.Server{ReadHeaderTimeout: ...}` struct so slow clients cannot tie up connections indefinitely."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Incorrect: The zero-value timeouts in `http.Server` mean *no timeout*, and `http.ListenAndServe` leaves them unset."
+      }
+    ],
+    "correct_option_id": "true",
+    "solution": "Always configure at least `ReadHeaderTimeout` on an explicit `http.Server` instead of calling the package-level `http.ListenAndServe` helper.",
+    "lesson_id": "03-http-server"
+  },
+  {
+    "id": "go03-03",
+    "topic": "In-memory testing",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "Does the following test open a real TCP socket on the machine?",
+    "code": "req := httptest.NewRequest(http.MethodGet, \"/hello\", nil)\nrec := httptest.NewRecorder()\nnewMux().ServeHTTP(rec, req)",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "Yes, it binds to port `8000`.",
+        "rationale": "Incorrect: `ServeHTTP` runs purely in memory without touching `main()`'s port."
+      },
+      {
+        "id": "b",
+        "text": "Yes, it binds to a random ephemeral port.",
+        "rationale": "Incorrect: That is what `httptest.NewServer` does, not `httptest.NewRecorder`."
+      },
+      {
+        "id": "c",
+        "text": "No -- `httptest.NewRecorder` implements `http.ResponseWriter` entirely in memory.",
+        "rationale": "Correct: Calling `ServeHTTP` directly invokes the handler synchronously in memory, making unit tests fast and avoiding port conflicts."
+      },
+      {
+        "id": "d",
+        "text": "Only when `go test -race` is enabled.",
+        "rationale": "Incorrect: `-race` enables race instrumentation; it does not open sockets."
+      }
+    ],
+    "correct_option_id": "c",
+    "solution": "`httptest.NewRecorder` runs completely in memory. Reach for `httptest.NewServer` only when you need to test a real `http.Client` over localhost TCP.",
+    "lesson_id": "03-http-server"
+  },
+  {
+    "id": "go03-04",
+    "topic": "Response headers",
+    "type": "multiple_answers",
+    "points": 3,
+    "prompt": "Which two headers does `handler` set so browsers do not interpret the echoed `URL.Path` as executable HTML or JavaScript?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`Content-Type: text/plain; charset=utf-8`",
+        "rationale": "Correct: Explicitly declares the response as plain text instead of relying on browser sniffing."
+      },
+      {
+        "id": "b",
+        "text": "`X-Content-Type-Options: nosniff`",
+        "rationale": "Correct: Instructs browsers to strictly honor the declared `Content-Type`."
+      },
+      {
+        "id": "c",
+        "text": "`Accept-Encoding: gzip`",
+        "rationale": "Incorrect: That is a request header negotiating compression, not a MIME-sniffing defense."
+      },
+      {
+        "id": "d",
+        "text": "`Cache-Control: public`",
+        "rationale": "Incorrect: `Cache-Control` governs caching behavior, not MIME interpretation."
+      }
+    ],
+    "correct_option_ids": ["a", "b"],
+    "solution": "Whenever a handler writes plain text derived from request input, set `Content-Type: text/plain; charset=utf-8` and `X-Content-Type-Options: nosniff` before writing the body.",
+    "lesson_id": "03-http-server"
+  },
+  {
+    "id": "go03-05",
+    "topic": "Local binding",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why is `Addr: \"127.0.0.1:8000\"` preferred over `Addr: \":8000\"` for an unauthenticated local practice server?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`:8000` is invalid syntax in Go.",
+        "rationale": "Incorrect: `:8000` is valid and binds to all network interfaces."
+      },
+      {
+        "id": "b",
+        "text": "`127.0.0.1:8000` restricts access to the local loopback interface instead of exposing the server to your LAN or Wi-Fi network.",
+        "rationale": "Correct: Keeping local development servers on loopback avoids exposing unauthenticated endpoints to other machines."
+      },
+      {
+        "id": "c",
+        "text": "`127.0.0.1:8000` automatically bypasses macOS firewalls for inbound public traffic.",
+        "rationale": "Incorrect: Loopback traffic never leaves the host."
+      },
+      {
+        "id": "d",
+        "text": "`:8000` only serves UDP packets.",
+        "rationale": "Incorrect: `http.Server` always serves TCP."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Bind local practice and test servers to `127.0.0.1` (or `localhost`) rather than `:8000` (`0.0.0.0`).",
+    "lesson_id": "03-http-server"
+  }
+]

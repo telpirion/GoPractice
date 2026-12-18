@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go07-01",
+    "topic": "Arrays vs. maps",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does `converter.go` store `onesWords`, `teenWords`, and `tensWords` as package-level `[...]string` arrays instead of `map[uint]string` built inside `IntegerToWordedString`?",
+    "code": "var onesWords = [...]string{\n\t\"zero\", \"one\", \"two\", \"three\", \"four\",\n\t\"five\", \"six\", \"seven\", \"eight\", \"nine\",\n}",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "Go maps do not allow `uint` keys.",
+        "rationale": "Incorrect: `uint` is comparable and is a valid map key."
+      },
+      {
+        "id": "b",
+        "text": "Contiguous integer indices starting at `0` map directly to array offsets without reallocating or hashing a map on every call.",
+        "rationale": "Correct: Package-level arrays are zero-allocation at call time and concise for dense indices."
+      },
+      {
+        "id": "c",
+        "text": "Package-level arrays automatically bounds-check negative numbers at runtime and return an `error`.",
+        "rationale": "Incorrect: Out-of-bounds array indexing panics rather than returning an `error`, which is why the function checks `number >= 10000` first."
+      },
+      {
+        "id": "d",
+        "text": "Arrays in Go can be resized dynamically with `append`.",
+        "rationale": "Incorrect: Arrays have a fixed length; only *slices* grow with `append`."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "When lookup keys are small contiguous integers, a package-level fixed array avoids per-call map allocations and hashing overhead.",
+    "lesson_id": "07-number-to-words"
+  },
+  {
+    "id": "go07-02",
+    "topic": "Boundary conditions",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "What does `IntegerToWordedString(1000)` return in the refactored code?",
+    "code": "head := onesWords[thousands] + \"-thousand\"\nif low == \"\" {\n\treturn head, nil\n}\nreturn head + \", \" + low, nil",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`\"one-thousand, \"`",
+        "rationale": "Incorrect: That was the trailing-comma bug in the original `fmt.Sprintf` version."
+      },
+      {
+        "id": "b",
+        "text": "`\"one-thousand, zero\"`",
+        "rationale": "Incorrect: `lowParts` stays empty when `hundreds == 0` and `remainder == 0`."
+      },
+      {
+        "id": "c",
+        "text": "`\"one-thousand\"`",
+        "rationale": "Correct: Because `low == \"\"`, the function returns `head` without a trailing comma."
+      },
+      {
+        "id": "d",
+        "text": "An out-of-range error.",
+        "rationale": "Incorrect: The supported range is `[0, 9999]` inclusive."
+      }
+    ],
+    "correct_option_id": "c",
+    "solution": "Guarding `if low == \"\"` avoids emitting a trailing comma on exact multiples of 1,000 while keeping `\"one-thousand, one\"` for `1001`.",
+    "lesson_id": "07-number-to-words"
+  },
+  {
+    "id": "go07-03",
+    "topic": "Input validation",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "What happened in the original version of `IntegerToWordedString` when called with `12345`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "It returned an out-of-range error.",
+        "rationale": "Incorrect: The original function had no upper-bound check."
+      },
+      {
+        "id": "b",
+        "text": "It silently returned `\"\"` for `thousandsMap[12]`, producing a malformed string starting with `\", three-hundred...\"` and a `nil` error.",
+        "rationale": "Correct: Missing Go map keys return `\"\"`, silently hiding the unsupported input."
+      },
+      {
+        "id": "c",
+        "text": "It returned `\"twelve-thousand, three-hundred forty-five\"`.",
+        "rationale": "Incorrect: `thousandsMap` only contained keys `1` through `9`."
+      },
+      {
+        "id": "d",
+        "text": "It failed to compile because `12345` does not fit in `uint`.",
+        "rationale": "Incorrect: `uint` is at least 32 bits wide."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Checking `if number >= 10000` at the start turns silent truncation into an explicit error.",
+    "lesson_id": "07-number-to-words"
+  },
+  {
+    "id": "go07-04",
+    "topic": "Dependencies",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "Go's standard `testing` package requires `github.com/stretchr/testify/assert` to write table-driven tests.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Incorrect: Plain `if got != want { t.Errorf(...) }` handles equality checks with zero third-party dependencies."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Correct: Replacing `assert.Equal` with `t.Errorf` let `GoPractice` stay 100% standard library."
+      }
+    ],
+    "correct_option_id": "false",
+    "solution": "Standard Go style favors plain `if got != want` checks (or `reflect.DeepEqual` / `slices.Equal`) so small libraries avoid unnecessary external dependencies.",
+    "lesson_id": "07-number-to-words"
+  },
+  {
+    "id": "go07-05",
+    "topic": "Digit math",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "For `number := uint(7068)`, what are the values of `thousands`, `hundreds`, and `remainder`?",
+    "code": "thousands := number / 1000\nhundreds := (number % 1000) / 100\nremainder := number % 100",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`7`, `0`, `68`",
+        "rationale": "Correct: `7068 / 1000 = 7`, `(7068 % 1000) / 100 = 68 / 100 = 0`, and `7068 % 100 = 68`."
+      },
+      {
+        "id": "b",
+        "text": "`7`, `70`, `68`",
+        "rationale": "Incorrect: Taking `% 1000` first removes the thousands digit before dividing by `100`."
+      },
+      {
+        "id": "c",
+        "text": "`7`, `6`, `8`",
+        "rationale": "Incorrect: `6` is in the tens place, not the hundreds place."
+      },
+      {
+        "id": "d",
+        "text": "`7.068`, `0.68`, `68`",
+        "rationale": "Incorrect: Dividing two integers in Go performs truncating integer division, not floating-point division."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Integer division truncates toward zero, so `7068` cleanly splits into `thousands = 7`, `hundreds = 0`, and `remainder = 68`.",
+    "lesson_id": "07-number-to-words"
+  }
+]

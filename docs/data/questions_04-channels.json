@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go04-01",
+    "topic": "Closed channels",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "What goes wrong in this original Kata 4 loop once channel `c` is closed?",
+    "code": "for {\n\tif i, ok := <-c; ok {\n\t\t// handle i\n\t}\n}",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "The goroutine panics with `receive on closed channel`.",
+        "rationale": "Incorrect: *Sending* on a closed channel panics; *receiving* from one never panics."
+      },
+      {
+        "id": "b",
+        "text": "The goroutine sleeps forever waiting for a new value.",
+        "rationale": "Incorrect: Only a `nil` channel blocks forever; a closed channel returns immediately."
+      },
+      {
+        "id": "c",
+        "text": "`<-c` immediately returns `(0, false)` forever, creating a 100% CPU infinite spin-loop.",
+        "rationale": "Correct: With no `else { return }` branch, the loop never exits or blocks. Use `for i := range c` instead."
+      },
+      {
+        "id": "d",
+        "text": "The loop breaks automatically because `ok` is `false`.",
+        "rationale": "Incorrect: Only `for i := range c` breaks automatically when `c` closes."
+      }
+    ],
+    "correct_option_id": "c",
+    "solution": "Receiving from a closed channel returns the element's zero value and `ok == false` without blocking. Always use `for i := range c` or explicitly return when `!ok`.",
+    "lesson_id": "04-channels"
+  },
+  {
+    "id": "go04-02",
+    "topic": "Channel ownership",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "In `passMessagesBetweenGoroutines`, why is `out` closed by a separate goroutine calling `wg.Wait(); close(out)` instead of inside `relay`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Because `relay` receives `out` as a receive-only channel.",
+        "rationale": "Incorrect: `relay` receives `out chan<- string` (send-only), so it could technically call `close(out)`."
+      },
+      {
+        "id": "b",
+        "text": "Because `out` has two senders; waiting on `wg.Wait()` ensures `close(out)` runs exactly once after every worker has stopped sending.",
+        "rationale": "Correct: Closing a channel twice or sending after a peer closes it causes a runtime panic."
+      },
+      {
+        "id": "c",
+        "text": "Because Go forbids calling `close` inside a function that takes a `WaitGroup`.",
+        "rationale": "Incorrect: There is no such language restriction."
+      },
+      {
+        "id": "d",
+        "text": "Because unbuffered channels cannot be closed before all bytes are printed to stdout.",
+        "rationale": "Incorrect: `close(out)` only coordinates the senders and the `for range out` receiver."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "When multiple goroutines share a single output channel, coordinate with a `sync.WaitGroup` and close the channel once after `wg.Wait()` returns.",
+    "lesson_id": "04-channels"
+  },
+  {
+    "id": "go04-03",
+    "topic": "Unbuffered synchronization",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "A send on an unbuffered channel (`make(chan int)`) blocks until another goroutine is ready to receive from that channel.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Correct: That synchronous handoff is why `c1` and `c2` alternate strictly one rune at a time without a mutex."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Incorrect: Only *buffered* channels with remaining capacity let a send proceed without a waiting receiver."
+      }
+    ],
+    "correct_option_id": "true",
+    "solution": "Unbuffered channels synchronize sender and receiver on each transfer, creating a clean happens-before edge in Go's memory model.",
+    "lesson_id": "04-channels"
+  },
+  {
+    "id": "go04-04",
+    "topic": "Directional channels",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "Given `func relay(in <-chan int, other chan<- int)`, which statement will **fail to compile** inside `relay`?",
+    "code": "func relay(in <-chan int, other chan<- int) { ... }",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`v := <-in`",
+        "rationale": "Incorrect: `in` is receive-only (`<-chan int`), so receiving is allowed."
+      },
+      {
+        "id": "b",
+        "text": "`other <- 1`",
+        "rationale": "Incorrect: `other` is send-only (`chan<- int`), so sending is allowed."
+      },
+      {
+        "id": "c",
+        "text": "`close(other)`",
+        "rationale": "Incorrect: Closing a send-only channel is allowed because only senders should close channels."
+      },
+      {
+        "id": "d",
+        "text": "`close(in)`",
+        "rationale": "Correct: Go forbids calling `close` on a receive-only channel at compile time."
+      }
+    ],
+    "correct_option_id": "d",
+    "solution": "Directional channel parameters turn ownership bugs (like a receiver calling `close(in)`) into compile-time errors.",
+    "lesson_id": "04-channels"
+  },
+  {
+    "id": "go04-05",
+    "topic": "UTF-8 strings",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does `passMessagesBetweenGoroutines` convert `message` to `[]rune(message)` instead of indexing `message[i]`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`message[i]` indexes raw UTF-8 bytes, which would split multi-byte characters like `'e'`-acute (`'é'`) apart.",
+        "rationale": "Correct: In Go, `string` is a read-only slice of bytes; `[]rune` gives Unicode code points."
+      },
+      {
+        "id": "b",
+        "text": "Go strings cannot be indexed with `[]`.",
+        "rationale": "Incorrect: Strings can be indexed, returning `byte` (`uint8`)."
+      },
+      {
+        "id": "c",
+        "text": "`[]rune` is required before passing a string to a goroutine.",
+        "rationale": "Incorrect: Strings are immutable and completely safe to share across goroutines."
+      },
+      {
+        "id": "d",
+        "text": "`[]rune` halves memory usage for ASCII strings.",
+        "rationale": "Incorrect: Each `rune` is an `int32` (4 bytes), so it uses more memory than ASCII bytes, trading a little memory for clean Unicode indexing."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Convert to `[]rune` (or use `for _, r := range s`) whenever you want to step by Unicode code points rather than raw UTF-8 bytes.",
+    "lesson_id": "04-channels"
+  }
+]

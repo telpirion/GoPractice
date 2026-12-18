@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go05-01",
+    "topic": "Self-cycle bug",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "What is `ll.Head.Next` immediately after calling `ll.Add(5)` on an empty list with this original buggy implementation?",
+    "code": "func (l *LinkedList) Add(d any) {\n\tln := LinkedListNode{Datum: d}\n\tif l.Head == nil {\n\t\tl.Head = &ln\n\t}\n\ttail := iterateToEnd(l.Head)\n\ttail.Next = &ln\n}",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`nil`",
+        "rationale": "Incorrect: Without `return`, execution falls straight through to `iterateToEnd` and overwrites `ln.Next`."
+      },
+      {
+        "id": "b",
+        "text": "`&ln` (a self-cycle where the single node points to itself)",
+        "rationale": "Correct: `iterateToEnd(l.Head)` returns `&ln`, and `tail.Next = &ln` links the node to itself, causing infinite recursion on the next traversal."
+      },
+      {
+        "id": "c",
+        "text": "A panic (`nil pointer dereference`).",
+        "rationale": "Incorrect: `l.Head` was just set to `&ln`, so the first call succeeds and hides the cycle until the next `Add` or `Print`."
+      },
+      {
+        "id": "d",
+        "text": "A duplicate copy of `ln` whose `Next` is `nil`.",
+        "rationale": "Incorrect: Both lines take `&ln`, the address of the exact same `LinkedListNode`."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Returning immediately after `l.Head = node` prevents the first node from pointing back to itself, and `TestLinkedListAddAndRemove` now asserts `ll.Head.Next == nil`.",
+    "lesson_id": "05-linked-list"
+  },
+  {
+    "id": "go05-02",
+    "topic": "Pointer receivers",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why must `Add` and `Remove` use a pointer receiver `(l *LinkedList)` instead of a value receiver `(l LinkedList)`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Because `Add` and `Remove` can overwrite `l.Head`, and a value receiver would only mutate a copy.",
+        "rationale": "Correct: When the list starts empty (or when removing the first node), the caller's `Head` pointer must change."
+      },
+      {
+        "id": "b",
+        "text": "Because Go does not allow value receivers on structs containing pointer fields.",
+        "rationale": "Incorrect: Value receivers are legal on any struct; they simply receive a shallow copy of the struct."
+      },
+      {
+        "id": "c",
+        "text": "Because `fmt.Println` only accepts pointer receivers.",
+        "rationale": "Incorrect: `fmt.Println` accepts any value."
+      },
+      {
+        "id": "d",
+        "text": "Because pointer receivers make `Add` run in `O(1)` time.",
+        "rationale": "Incorrect: Without a `Tail` pointer, appending at the end is still `O(n)`."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Use a pointer receiver whenever a method mutates fields of the struct (and stay consistent across a type's method set).",
+    "lesson_id": "05-linked-list"
+  },
+  {
+    "id": "go05-03",
+    "topic": "Iteration vs. recursion",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "The Go compiler guarantees tail-call optimization, so recursively walking a 10-million-node linked list uses `O(1)` stack space.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Incorrect: Go does *not* implement tail-call optimization, so recursion consumes `O(n)` stack frames."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Correct: Use a `for curr := l.Head; curr != nil; curr = curr.Next` loop for `O(1)` stack space."
+      }
+    ],
+    "correct_option_id": "false",
+    "solution": "Iterative traversal avoids growing the goroutine stack proportionally to list length and is idiomatic in Go.",
+    "lesson_id": "05-linked-list"
+  },
+  {
+    "id": "go05-04",
+    "topic": "Garbage collection",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does `Remove` set `removed.Next = nil` before returning `removed`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Otherwise Go throws a compile error for returning a cyclic pointer.",
+        "rationale": "Incorrect: Go's compiler does not forbid returning nodes that still point into a list."
+      },
+      {
+        "id": "b",
+        "text": "So holding onto the returned node cannot accidentally keep the rest of the list alive in memory or let callers walk back into the list.",
+        "rationale": "Correct: Clearing `Next` cleanly detaches the node for both correctness and garbage collection."
+      },
+      {
+        "id": "c",
+        "text": "To immediately free the node's memory without using the garbage collector.",
+        "rationale": "Incorrect: Go does not have manual `free`; the GC reclaims memory once nothing references it."
+      },
+      {
+        "id": "d",
+        "text": "So `removed.Datum` is reset to `nil`.",
+        "rationale": "Incorrect: `removed.Datum` stays intact so the caller can read it."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Always clear outgoing pointers (`removed.Next = nil`) on detached nodes to prevent unintended retention and accidental mutation.",
+    "lesson_id": "05-linked-list"
+  },
+  {
+    "id": "go05-05",
+    "topic": "Generics constraint",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "If you converted `LinkedList` to a generic type, which type constraint would `Remove(val T)` need to compare `node.Datum == val`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`any`",
+        "rationale": "Incorrect: `any` permits non-comparable types like slices and maps, so `==` will not compile."
+      },
+      {
+        "id": "b",
+        "text": "`comparable`",
+        "rationale": "Correct: Go's predeclared `comparable` constraint restricts `T` to types that support `==` and `!=`."
+      },
+      {
+        "id": "c",
+        "text": "`fmt.Stringer`",
+        "rationale": "Incorrect: `fmt.Stringer` only guarantees a `String() string` method, not equality."
+      },
+      {
+        "id": "d",
+        "text": "`error`",
+        "rationale": "Incorrect: `error` only guarantees an `Error() string` method."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Using `type LinkedList[T comparable] struct` makes `==` type-safe at compile time and removes the runtime panic you get when comparing two slices wrapped in `any`.",
+    "lesson_id": "05-linked-list"
+  }
+]

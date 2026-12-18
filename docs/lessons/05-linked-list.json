@@ -1,0 +1,795 @@
+{
+  "meta": {
+    "id": "05-linked-list",
+    "number": 5,
+    "title": "Building a Singly Linked List",
+    "subtitle": "Pointers, pointer receivers, iteration versus recursion, and head/tail edge cases",
+    "group": "Algorithms & Text",
+    "exercise": "exercises/05-linked-list",
+    "run": "go run ./exercises/05-linked-list",
+    "test": "go test -v ./exercises/05-linked-list",
+    "estimated_minutes": 12,
+    "tags": [
+      "data-structures",
+      "pointers",
+      "linked-list",
+      "kata"
+    ],
+    "optional": false,
+    "source_md": "lessons/05-linked-list.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Implement a singly linked list supporting "
+        },
+        {
+          "t": "code",
+          "v": "Add"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Remove"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Values"
+        },
+        {
+          "t": "text",
+          "v": ", and "
+        },
+        {
+          "t": "code",
+          "v": "Print"
+        },
+        {
+          "t": "text",
+          "v": " using pointers and pointer receivers (originally Kata 5)."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Pointer receivers ("
+                    },
+                    {
+                      "t": "code",
+                      "v": "func (l *LinkedList)"
+                    },
+                    {
+                      "t": "text",
+                      "v": "):"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Because "
+                },
+                {
+                  "t": "code",
+                  "v": "Add"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "Remove"
+                },
+                {
+                  "t": "text",
+                  "v": " can change "
+                },
+                {
+                  "t": "code",
+                  "v": "l.Head"
+                },
+                {
+                  "t": "text",
+                  "v": ", they must take "
+                },
+                {
+                  "t": "code",
+                  "v": "*LinkedList"
+                },
+                {
+                  "t": "text",
+                  "v": ". A value receiver would mutate only a copy of the struct."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Zero value usability:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "var ll LinkedList"
+                },
+                {
+                  "t": "text",
+                  "v": " has "
+                },
+                {
+                  "t": "code",
+                  "v": "Head == nil"
+                },
+                {
+                  "t": "text",
+                  "v": ", which already represents a valid empty list -- no constructor function required."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Iteration over recursion in Go:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Go does not optimize tail calls. Walking a list with a "
+                },
+                {
+                  "t": "code",
+                  "v": "for"
+                },
+                {
+                  "t": "text",
+                  "v": " loop uses "
+                },
+                {
+                  "t": "code",
+                  "v": "O(1)"
+                },
+                {
+                  "t": "text",
+                  "v": " stack space instead of "
+                },
+                {
+                  "t": "code",
+                  "v": "O(n)"
+                },
+                {
+                  "t": "text",
+                  "v": " and is easier to read."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Unlinking removed nodes:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Setting "
+                },
+                {
+                  "t": "code",
+                  "v": "removed.Next = nil"
+                },
+                {
+                  "t": "text",
+                  "v": " before returning a removed node lets the caller inspect "
+                },
+                {
+                  "t": "code",
+                  "v": "removed.Datum"
+                },
+                {
+                  "t": "text",
+                  "v": " without accidentally holding references to the rest of the list (which keeps memory from being garbage-collected)."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "headers": [
+        [
+          {
+            "t": "text",
+            "v": "Operation"
+          }
+        ],
+        [
+          {
+            "t": "text",
+            "v": "Time complexity"
+          }
+        ],
+        [
+          {
+            "t": "text",
+            "v": "Space complexity"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "t": "code",
+              "v": "Add"
+            },
+            {
+              "t": "text",
+              "v": " (append at tail)"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "O(n)"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "O(1)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "Remove"
+            },
+            {
+              "t": "text",
+              "v": " (by value)"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "O(n)"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "O(1)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "Values"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "O(n)"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "O(n)"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "code",
+          "v": "Remove"
+        },
+        {
+          "t": "text",
+          "v": " handles the three classic pointer cases in order -- empty list, removing the head, and removing a middle/tail (or missing) node:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "func (l *LinkedList) Remove(val any) *LinkedListNode {\n\tif l.Head == nil {\n\t\treturn nil\n\t}\n\tif l.Head.Datum == val {\n\t\tremoved := l.Head\n\t\tl.Head = removed.Next\n\t\tremoved.Next = nil\n\t\treturn removed\n\t}\n\n\tprev := l.Head\n\tfor prev.Next != nil && prev.Next.Datum != val {\n\t\tprev = prev.Next\n\t}\n\tif prev.Next == nil {\n\t\treturn nil\n\t}\n\n\tremoved := prev.Next\n\tprev.Next = removed.Next\n\tremoved.Next = nil\n\treturn removed\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Missing "
+                    },
+                    {
+                      "t": "code",
+                      "v": "return"
+                    },
+                    {
+                      "t": "text",
+                      "v": " in "
+                    },
+                    {
+                      "t": "code",
+                      "v": "Add"
+                    },
+                    {
+                      "t": "text",
+                      "v": " created a self-cycle:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original code wrote:"
+                }
+              ]
+            },
+            {
+              "type": "code",
+              "lang": "go",
+              "code": "if l.Head == nil {\n    l.Head = &ln\n}\ntail := iterateToEnd(l.Head, nil)\ntail.Next = &ln"
+            },
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Without "
+                },
+                {
+                  "t": "code",
+                  "v": "return"
+                },
+                {
+                  "t": "text",
+                  "v": ", the very first node pointed to "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "itself"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " ("
+                },
+                {
+                  "t": "code",
+                  "v": "ln.Next = &ln"
+                },
+                {
+                  "t": "text",
+                  "v": "). The original test only checked "
+                },
+                {
+                  "t": "code",
+                  "v": "ll.Head.Datum"
+                },
+                {
+                  "t": "text",
+                  "v": " after one insert, so it passed -- while a second "
+                },
+                {
+                  "t": "code",
+                  "v": "Add"
+                },
+                {
+                  "t": "text",
+                  "v": " or "
+                },
+                {
+                  "t": "code",
+                  "v": "Print"
+                },
+                {
+                  "t": "text",
+                  "v": " looped forever and overflowed the stack."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "Remove"
+                    },
+                    {
+                      "t": "text",
+                      "v": " nil-pointer panic on head or missing values:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original "
+                },
+                {
+                  "t": "code",
+                  "v": "Remove"
+                },
+                {
+                  "t": "text",
+                  "v": " always skipped "
+                },
+                {
+                  "t": "code",
+                  "v": "l.Head"
+                },
+                {
+                  "t": "text",
+                  "v": " and dereferenced "
+                },
+                {
+                  "t": "code",
+                  "v": "n.Next"
+                },
+                {
+                  "t": "text",
+                  "v": " without checking whether "
+                },
+                {
+                  "t": "code",
+                  "v": "iterateToValue"
+                },
+                {
+                  "t": "text",
+                  "v": " returned "
+                },
+                {
+                  "t": "code",
+                  "v": "nil"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Pointer to a function ("
+                    },
+                    {
+                      "t": "code",
+                      "v": "*func(...)"
+                    },
+                    {
+                      "t": "text",
+                      "v": "):"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " In Go, function values are already reference-like and can be "
+                },
+                {
+                  "t": "code",
+                  "v": "nil"
+                },
+                {
+                  "t": "text",
+                  "v": ", so you almost never need a pointer to a function."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/05-linked-list\ngo run ./exercises/05-linked-list"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "Tail *LinkedListNode"
+                },
+                {
+                  "t": "text",
+                  "v": " field so "
+                },
+                {
+                  "t": "code",
+                  "v": "Add"
+                },
+                {
+                  "t": "text",
+                  "v": " runs in "
+                },
+                {
+                  "t": "code",
+                  "v": "O(1)"
+                },
+                {
+                  "t": "text",
+                  "v": " time (be careful to update "
+                },
+                {
+                  "t": "code",
+                  "v": "Tail"
+                },
+                {
+                  "t": "text",
+                  "v": " when "
+                },
+                {
+                  "t": "code",
+                  "v": "Remove"
+                },
+                {
+                  "t": "text",
+                  "v": " deletes the last node)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Convert "
+                },
+                {
+                  "t": "code",
+                  "v": "LinkedList"
+                },
+                {
+                  "t": "text",
+                  "v": " to use Go generics: "
+                },
+                {
+                  "t": "code",
+                  "v": "type LinkedList[T comparable] struct"
+                },
+                {
+                  "t": "text",
+                  "v": ". (Why does "
+                },
+                {
+                  "t": "code",
+                  "v": "Remove"
+                },
+                {
+                  "t": "text",
+                  "v": " require "
+                },
+                {
+                  "t": "code",
+                  "v": "comparable"
+                },
+                {
+                  "t": "text",
+                  "v": " instead of "
+                },
+                {
+                  "t": "code",
+                  "v": "any"
+                },
+                {
+                  "t": "text",
+                  "v": "?)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

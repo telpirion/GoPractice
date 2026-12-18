@@ -1,0 +1,1040 @@
+{
+  "meta": {
+    "id": "10-sleeping-barbers",
+    "number": 10,
+    "title": "The Sleeping Barbers Problem",
+    "subtitle": "Coordinating barbers and customers with sync.Cond, loop wait guards, FIFO fairness, and clean shutdown",
+    "group": "Concurrency & CLI",
+    "exercise": "exercises/10-sleeping-barbers",
+    "run": "go test -race -v ./exercises/10-sleeping-barbers",
+    "test": "go test -race -v ./exercises/10-sleeping-barbers",
+    "estimated_minutes": 20,
+    "tags": [
+      "concurrency",
+      "sync-cond",
+      "mutex",
+      "deadlock",
+      "dijkstra"
+    ],
+    "optional": false,
+    "source_md": "lessons/10-sleeping-barbers.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    },
+    {
+      "id": "references",
+      "level": 2,
+      "text": "References"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Simulate Edsger Dijkstra's classic "
+        },
+        {
+          "t": "strong",
+          "children": [
+            {
+              "t": "text",
+              "v": "Sleeping Barbers"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "v": " synchronization problem with "
+        },
+        {
+          "t": "code",
+          "v": "numBarbers"
+        },
+        {
+          "t": "text",
+          "v": " barbers, "
+        },
+        {
+          "t": "code",
+          "v": "numChairs"
+        },
+        {
+          "t": "text",
+          "v": " waiting seats, and "
+        },
+        {
+          "t": "code",
+          "v": "numCustomers"
+        },
+        {
+          "t": "text",
+          "v": " arriving customers using a monitor ("
+        },
+        {
+          "t": "code",
+          "v": "sync.Mutex"
+        },
+        {
+          "t": "text",
+          "v": " + "
+        },
+        {
+          "t": "code",
+          "v": "sync.Cond"
+        },
+        {
+          "t": "text",
+          "v": "), returning exact "
+        },
+        {
+          "t": "code",
+          "v": "served"
+        },
+        {
+          "t": "text",
+          "v": " and "
+        },
+        {
+          "t": "code",
+          "v": "dropped"
+        },
+        {
+          "t": "text",
+          "v": " counts with zero deadlocks or races (originally "
+        },
+        {
+          "t": "code",
+          "v": "sleepings-barbers"
+        },
+        {
+          "t": "text",
+          "v": ")."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Always wrap "
+                    },
+                    {
+                      "t": "code",
+                      "v": "cond.Wait()"
+                    },
+                    {
+                      "t": "text",
+                      "v": " in a "
+                    },
+                    {
+                      "t": "code",
+                      "v": "for"
+                    },
+                    {
+                      "t": "text",
+                      "v": " loop, never an "
+                    },
+                    {
+                      "t": "code",
+                      "v": "if"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " When "
+                },
+                {
+                  "t": "code",
+                  "v": "cond.Wait()"
+                },
+                {
+                  "t": "text",
+                  "v": " returns, it has re-acquired the mutex, "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "not"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " proved that your condition still holds (another goroutine may have consumed the resource first, or a wakeup may be spurious). Re-check the predicate in a "
+                },
+                {
+                  "t": "code",
+                  "v": "for"
+                },
+                {
+                  "t": "text",
+                  "v": " loop every single time."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Pair "
+                    },
+                    {
+                      "t": "code",
+                      "v": "s.lock.Lock()"
+                    },
+                    {
+                      "t": "text",
+                      "v": " with "
+                    },
+                    {
+                      "t": "code",
+                      "v": "defer s.lock.Unlock()"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Early returns inside a locked method are one of the easiest ways to introduce a deadlock. "
+                },
+                {
+                  "t": "code",
+                  "v": "defer"
+                },
+                {
+                  "t": "text",
+                  "v": " guarantees the lock releases on every exit path."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "Signal()"
+                    },
+                    {
+                      "t": "text",
+                      "v": " vs. "
+                    },
+                    {
+                      "t": "code",
+                      "v": "Broadcast()"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Use "
+                },
+                {
+                  "t": "code",
+                  "v": "Signal()"
+                },
+                {
+                  "t": "text",
+                  "v": " when "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "any"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " single waiter can proceed (or when the condition variable belongs to one specific barber, like "
+                },
+                {
+                  "t": "code",
+                  "v": "condBarberSleeping[id]"
+                },
+                {
+                  "t": "text",
+                  "v": "). Use "
+                },
+                {
+                  "t": "code",
+                  "v": "Broadcast()"
+                },
+                {
+                  "t": "text",
+                  "v": " when multiple waiters share one condition variable with different predicates -- here, waiting customers check "
+                },
+                {
+                  "t": "code",
+                  "v": "s.waitingCustomers.Peek() != customerID"
+                },
+                {
+                  "t": "text",
+                  "v": " so they enter strictly FIFO."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Symmetric shutdown with two "
+                    },
+                    {
+                      "t": "code",
+                      "v": "WaitGroup"
+                    },
+                    {
+                      "t": "text",
+                      "v": "s:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Wait for all "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "customer"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " goroutines to finish first, call "
+                },
+                {
+                  "t": "code",
+                  "v": "shop.quit()"
+                },
+                {
+                  "t": "text",
+                  "v": " to set "
+                },
+                {
+                  "t": "code",
+                  "v": "isQuittingTime = true"
+                },
+                {
+                  "t": "text",
+                  "v": " and wake sleeping barbers, and then wait for all "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "barber"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " goroutines to exit before returning. That guarantees zero leaked goroutines under "
+                },
+                {
+                  "t": "code",
+                  "v": "-race"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Never copy a "
+                    },
+                    {
+                      "t": "code",
+                      "v": "sync.Mutex"
+                    },
+                    {
+                      "t": "text",
+                      "v": " after use:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Returning "
+                },
+                {
+                  "t": "code",
+                  "v": "*barberShop"
+                },
+                {
+                  "t": "text",
+                  "v": " from "
+                },
+                {
+                  "t": "code",
+                  "v": "newShop"
+                },
+                {
+                  "t": "text",
+                  "v": " ensures every goroutine shares the exact same mutex instance."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Here is the customer waiting-room handshake ("
+        },
+        {
+          "t": "code",
+          "v": "visitShop"
+        },
+        {
+          "t": "text",
+          "v": ") and the barber wake-up check ("
+        },
+        {
+          "t": "code",
+          "v": "helloCustomer"
+        },
+        {
+          "t": "text",
+          "v": "):"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "func (s *barberShop) visitShop(customerID int) int {\n\ts.lock.Lock()\n\tdefer s.lock.Unlock()\n\n\tif s.availableBarbers.Size() == 0 || s.waitingCustomers.Size() > 0 {\n\t\tif s.waitingCustomers.Size() >= s.maxWaitingChairs {\n\t\t\ts.dropOff++\n\t\t\treturn -1\n\t\t}\n\t\ts.waitingCustomers.Enqueue(customerID)\n\t\tfor s.availableBarbers.Size() == 0 || s.waitingCustomers.Peek() != customerID {\n\t\t\ts.condCustomersWaiting.Wait()\n\t\t}\n\t\ts.waitingCustomers.Dequeue()\n\t}\n\n\tbarberID := s.availableBarbers.Dequeue()\n\ts.barberChairs[barberID] = customerID\n\ts.isChairActive[barberID] = true\n\ts.isMoneyPaid[barberID] = false\n\ts.condBarberSleeping[barberID].Signal()\n\treturn barberID\n}"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Checking "
+        },
+        {
+          "t": "code",
+          "v": "s.availableBarbers.Size() == 0 || s.waitingCustomers.Size() > 0"
+        },
+        {
+          "t": "text",
+          "v": " prevents a newly arriving customer from cutting in front of a customer who was just woken up from the waiting queue."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Returning without unlocking in "
+                    },
+                    {
+                      "t": "code",
+                      "v": "helloCustomer"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original code wrote:"
+                }
+              ]
+            },
+            {
+              "type": "code",
+              "lang": "go",
+              "code": "if s.isQuittingTime {\n    return\n}"
+            },
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "The very first barber to wake up on shutdown exited while "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "still holding "
+                    },
+                    {
+                      "t": "code",
+                      "v": "s.lock"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", deadlocking every remaining barber forever. Adding "
+                },
+                {
+                  "t": "code",
+                  "v": "defer s.lock.Unlock()"
+                },
+                {
+                  "t": "text",
+                  "v": " and returning a "
+                },
+                {
+                  "t": "code",
+                  "v": "bool"
+                },
+                {
+                  "t": "text",
+                  "v": " ("
+                },
+                {
+                  "t": "code",
+                  "v": "false"
+                },
+                {
+                  "t": "text",
+                  "v": " = exit) fixes it cleanly."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Unlocked reads of "
+                    },
+                    {
+                      "t": "code",
+                      "v": "shop.isQuittingTime"
+                    },
+                    {
+                      "t": "text",
+                      "v": " and "
+                    },
+                    {
+                      "t": "code",
+                      "v": "shop.dropOff"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "barber()"
+                },
+                {
+                  "t": "text",
+                  "v": " checked "
+                },
+                {
+                  "t": "code",
+                  "v": "if shop.isQuittingTime"
+                },
+                {
+                  "t": "text",
+                  "v": " outside the mutex, and "
+                },
+                {
+                  "t": "code",
+                  "v": "barbers()"
+                },
+                {
+                  "t": "text",
+                  "v": " printed "
+                },
+                {
+                  "t": "code",
+                  "v": "shop.dropOff"
+                },
+                {
+                  "t": "text",
+                  "v": " while barber goroutines were still running -- both are data races under "
+                },
+                {
+                  "t": "code",
+                  "v": "-race"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "if"
+                    },
+                    {
+                      "t": "text",
+                      "v": " instead of "
+                    },
+                    {
+                      "t": "code",
+                      "v": "for"
+                    },
+                    {
+                      "t": "text",
+                      "v": " around "
+                    },
+                    {
+                      "t": "code",
+                      "v": "condCustomersWaiting.Wait()"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Under contention or spurious wakeups, a customer could wake up when "
+                },
+                {
+                  "t": "code",
+                  "v": "availableBarbers"
+                },
+                {
+                  "t": "text",
+                  "v": " was empty, dequeue "
+                },
+                {
+                  "t": "code",
+                  "v": "-1"
+                },
+                {
+                  "t": "text",
+                  "v": ", and panic indexing "
+                },
+                {
+                  "t": "code",
+                  "v": "barberChairs[-1]"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Single-waiter "
+                    },
+                    {
+                      "t": "code",
+                      "v": "Signal()"
+                    },
+                    {
+                      "t": "text",
+                      "v": " with FIFO dequeue:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Waking an arbitrary waiting customer while dequeuing the head of "
+                },
+                {
+                  "t": "code",
+                  "v": "waitingCustomers"
+                },
+                {
+                  "t": "text",
+                  "v": " can mix up queue identity; checking "
+                },
+                {
+                  "t": "code",
+                  "v": "Peek() != customerID"
+                },
+                {
+                  "t": "text",
+                  "v": " plus "
+                },
+                {
+                  "t": "code",
+                  "v": "Broadcast()"
+                },
+                {
+                  "t": "text",
+                  "v": " keeps the queue strictly FIFO."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Not waiting for barber goroutines to exit:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Waiting on "
+                },
+                {
+                  "t": "code",
+                  "v": "barberWG"
+                },
+                {
+                  "t": "text",
+                  "v": " guarantees every barber exits before the test ends."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -race -v ./exercises/10-sleeping-barbers"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a customer-side "
+                },
+                {
+                  "t": "code",
+                  "v": "context.Context"
+                },
+                {
+                  "t": "text",
+                  "v": " timeout so a customer who waits longer than "
+                },
+                {
+                  "t": "code",
+                  "v": "maxWait"
+                },
+                {
+                  "t": "text",
+                  "v": " leaves the waiting room cleanly without leaving a stale ID in "
+                },
+                {
+                  "t": "code",
+                  "v": "waitingCustomers"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Re-implement the same simulation using only buffered channels (one "
+                },
+                {
+                  "t": "code",
+                  "v": "chan customerReq"
+                },
+                {
+                  "t": "text",
+                  "v": " of capacity "
+                },
+                {
+                  "t": "code",
+                  "v": "maxWaitingChairs"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "select"
+                },
+                {
+                  "t": "text",
+                  "v": " with "
+                },
+                {
+                  "t": "code",
+                  "v": "default"
+                },
+                {
+                  "t": "text",
+                  "v": " for drop-offs) and compare line count and readability."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "references",
+      "runs": [
+        {
+          "t": "text",
+          "v": "References"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "link",
+                  "href": "https://en.wikipedia.org/wiki/Sleeping_barber_problem",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Wikipedia: Sleeping barber problem"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

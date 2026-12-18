@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go01-01",
+    "topic": "File permissions",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "What happens if you pass `fs.ModeAppend` instead of `0o644` as the third argument to `os.WriteFile` when creating a new file?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "It appends to the end of the file automatically instead of truncating it.",
+        "rationale": "Incorrect: `os.WriteFile` always truncates existing files. Appending requires `os.OpenFile` with `os.O_APPEND`."
+      },
+      {
+        "id": "b",
+        "text": "The lower Unix permission bits are `0000`, so the newly created file is unreadable by default.",
+        "rationale": "Correct: `fs.ModeAppend` is a high mode-type bit, not a permission mask, so passing it leaves the `rwx` permission bits zeroed out."
+      },
+      {
+        "id": "c",
+        "text": "Go refuses to compile because `fs.ModeAppend` is not a `fs.FileMode`.",
+        "rationale": "Incorrect: Both `0o644` and `fs.ModeAppend` are valid `fs.FileMode` values, which is why the compiler does not catch the mistake."
+      },
+      {
+        "id": "d",
+        "text": "It grants read and write access to everyone on the machine.",
+        "rationale": "Incorrect: World-writable access would be `0o666`, not `fs.ModeAppend`."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Pass Unix permission bits such as `0o644` (or `0o600` for private files) to `os.WriteFile`. Use `os.OpenFile` with `os.O_APPEND|os.O_CREATE|os.O_WRONLY` when you actually want append-only writes.",
+    "lesson_id": "01-file-io"
+  },
+  {
+    "id": "go01-02",
+    "topic": "Standard library",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "`os.ReadFile` and `os.WriteFile` replaced `ioutil.ReadFile` and `ioutil.WriteFile` in Go 1.16 and handle closing the file for you.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Correct: Both helpers open, read or write, and close the file descriptor automatically."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Incorrect: Go 1.16 moved those helpers from `io/ioutil` directly into `os`, and neither returns an open `*os.File`."
+      }
+    ],
+    "correct_option_id": "true",
+    "solution": "Use `os.ReadFile` and `os.WriteFile` for small files instead of the deprecated `io/ioutil` package.",
+    "lesson_id": "01-file-io"
+  },
+  {
+    "id": "go01-03",
+    "topic": "Error wrapping",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does `appendLine` format its read error with `fmt.Errorf(\"read %s: %w\", filename, err)` instead of `%v`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`%w` automatically retries the read once before returning.",
+        "rationale": "Incorrect: `fmt.Errorf` only constructs an error value; it never retries I/O."
+      },
+      {
+        "id": "b",
+        "text": "`%w` preserves the wrapped error so callers can inspect it with `errors.Is` or `errors.As`.",
+        "rationale": "Correct: Callers can still match `errors.Is(err, os.ErrNotExist)` while also seeing the filename in the message."
+      },
+      {
+        "id": "c",
+        "text": "`%w` strips the file path from the error string for security.",
+        "rationale": "Incorrect: `%w` only affects the wrapped error; `%s` still formats `filename`."
+      },
+      {
+        "id": "d",
+        "text": "`%v` cannot format values of type `error`.",
+        "rationale": "Incorrect: `%v` formats `error` values into text, but breaks the unwrap chain."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Wrapping with `%w` adds context (like the filename) while keeping `errors.Is` and `errors.As` working for callers.",
+    "lesson_id": "01-file-io"
+  },
+  {
+    "id": "go01-04",
+    "topic": "Isolated tests",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does `TestAppendLine` copy `testdata/input.txt` into `t.TempDir()` before calling `appendLine`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Because `go test` mounts `testdata/` read-only on macOS and Linux.",
+        "rationale": "Incorrect: `testdata/` is writable on disk, which is why the original test kept mutating it."
+      },
+      {
+        "id": "b",
+        "text": "To keep the tracked fixture untouched and let Go clean up the scratch file automatically.",
+        "rationale": "Correct: Copying into `t.TempDir()` keeps tests repeatable and `git status` clean."
+      },
+      {
+        "id": "c",
+        "text": "Because `os.ReadFile` refuses to read relative paths inside `testdata/`.",
+        "rationale": "Incorrect: `go test` runs with the package directory as working directory, so `testdata/input.txt` is directly readable."
+      },
+      {
+        "id": "d",
+        "text": "So that multiple tests can overwrite the same file path at once.",
+        "rationale": "Incorrect: Each call to `t.TempDir()` returns a brand-new unique directory to avoid collisions."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Every call to `t.TempDir()` creates a fresh directory that Go deletes when the test completes, keeping tracked `testdata/` files pristine.",
+    "lesson_id": "01-file-io"
+  },
+  {
+    "id": "go01-05",
+    "topic": "Large files",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "Which flag combination opens a log file to append a line at the end without loading the entire file into memory first?",
+    "code": "f, err := os.OpenFile(path, /* flags */, 0o644)",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`os.O_TRUNC | os.O_WRONLY`",
+        "rationale": "Incorrect: `os.O_TRUNC` erases the existing contents of the file when opened."
+      },
+      {
+        "id": "b",
+        "text": "`os.O_APPEND | os.O_CREATE | os.O_WRONLY`",
+        "rationale": "Correct: Opens for writing at the end of the file, creating it with mode `0o644` if it does not yet exist."
+      },
+      {
+        "id": "c",
+        "text": "`os.O_RDONLY | os.O_APPEND`",
+        "rationale": "Incorrect: `os.O_RDONLY` opens the file read-only, so writes will fail."
+      },
+      {
+        "id": "d",
+        "text": "`fs.ModeAppend | fs.ModePerm`",
+        "rationale": "Incorrect: Those are `fs.FileMode` constants, not `os.OpenFile` flag constants."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Pair `os.O_APPEND | os.O_CREATE | os.O_WRONLY` with `0o644`, and remember to check the error returned by `f.Close()` on writable files.",
+    "lesson_id": "01-file-io"
+  }
+]

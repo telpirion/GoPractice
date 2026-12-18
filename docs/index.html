@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <!--
+      TODO(security): GitHub Pages controls HTTP response headers, so
+      X-Frame-Options, X-Content-Type-Options, and CSP frame-ancestors cannot
+      be set via <meta> tags on static Pages hosting. Add those response
+      headers if this guide is ever served behind a custom proxy or backend.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';"
+    />
+    <title>Practice Study Guide</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="canvas-topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button
+            id="sidebarToggleBtn"
+            class="icon-btn mobile-only"
+            type="button"
+            aria-label="Toggle course navigation"
+            aria-expanded="false"
+            aria-controls="courseSidebar"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <button id="brandHomeBtn" class="brand-badge" type="button" title="Return to Modules Overview">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+            <span id="brandBadgeText">Study</span>
+          </button>
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a id="crumbHomeLink" href="#modules">Modules</a>
+            <span class="crumb-sep" aria-hidden="true">&rsaquo;</span>
+            <span id="crumbCurrent" class="crumb-current">Overview</span>
+          </nav>
+        </div>
+        <div class="topbar-right">
+          <a id="topNavModules" class="topbar-link" href="#modules">Modules</a>
+          <a id="topNavCheat" class="topbar-link" href="#cheat-sheet">Cheat Sheet</a>
+          <a id="topNavQuiz" class="topbar-link" href="#quiz">Practice Quiz</a>
+          <a id="topNavSite" class="topbar-link hidden" href="#" target="_blank" rel="noopener noreferrer">Study Hub</a>
+          <a id="topNavRepo" class="topbar-link" href="#" target="_blank" rel="noopener noreferrer">Repository</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout-frame">
+      <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+      <aside id="courseSidebar" class="course-sidebar" aria-label="Course navigation">
+        <div class="sidebar-progress card">
+          <div class="progress-row">
+            <span class="progress-label">Course Progress</span>
+            <span id="progressCount" class="progress-count">0 / 0</span>
+          </div>
+          <progress id="progressBar" class="progress-bar" value="0" max="1"></progress>
+          <p id="progressSub" class="progress-sub">Saved locally in your browser.</p>
+        </div>
+
+        <nav class="sidebar-primary" aria-label="Course sections">
+          <a id="sideLinkModules" class="side-nav-item" href="#modules">Home / Modules</a>
+          <a id="sideLinkCheat" class="side-nav-item" href="#cheat-sheet">Quick Reference</a>
+          <a id="sideLinkQuiz" class="side-nav-item" href="#quiz">Practice Quiz</a>
+        </nav>
+
+        <div id="sidebarLessonGroups" class="sidebar-groups"></div>
+
+        <div class="sidebar-footer">
+          <button id="openResetModalBtn" class="btn-link-muted" type="button">Reset local progress</button>
+        </div>
+      </aside>
+
+      <main class="main-content" id="mainContent" tabindex="-1">
+        <div id="globalAlert" class="global-alert hidden" role="alert"></div>
+
+        <!-- VIEW 1: MODULES OVERVIEW -->
+        <section id="viewModules" class="view">
+          <div class="page-header">
+            <div>
+              <h1 id="courseTitle" class="page-title">Practice Study Guide</h1>
+              <p id="courseSubtitle" class="page-subtitle"></p>
+            </div>
+            <div class="header-actions">
+              <button id="startContinueBtn" class="btn btn-primary" type="button">Start Learning</button>
+              <a class="btn btn-secondary" href="#quiz">Take Practice Quiz</a>
+            </div>
+          </div>
+
+          <div class="stats-strip">
+            <div class="stat-tile card">
+              <span class="stat-label">Lessons</span>
+              <span id="statLessons" class="stat-value">0</span>
+            </div>
+            <div class="stat-tile card">
+              <span class="stat-label">Completed</span>
+              <span id="statCompleted" class="stat-value">0</span>
+            </div>
+            <div class="stat-tile card">
+              <span class="stat-label">Quiz Bank</span>
+              <span id="statQuestions" class="stat-value">0</span>
+            </div>
+            <div class="stat-tile card">
+              <span class="stat-label">Best Quiz Score</span>
+              <span id="statBestScore" class="stat-value">--</span>
+            </div>
+          </div>
+
+          <div id="modulesContainer" class="modules-stack"></div>
+          <p id="courseDisclaimer" class="disclaimer-note"></p>
+        </section>
+
+        <!-- VIEW 2: LESSON READER (also serves Cheat Sheet) -->
+        <section id="viewLesson" class="view hidden">
+          <article class="card lesson-card">
+            <div class="lesson-header">
+              <div class="lesson-meta-row">
+                <span id="lessonGroupPill" class="pill pill-blue"></span>
+                <span id="lessonOptionalPill" class="pill pill-amber hidden">Optional</span>
+                <span id="lessonDuration" class="meta-text"></span>
+              </div>
+              <div class="lesson-title-row">
+                <h1 id="lessonTitle" class="page-title"></h1>
+                <button id="toggleCompleteBtn" class="btn btn-secondary" type="button" aria-pressed="false">
+                  Mark Complete
+                </button>
+              </div>
+              <p id="lessonSubtitle" class="page-subtitle"></p>
+
+              <div id="lessonCommands" class="command-bar"></div>
+              <div id="lessonLinks" class="lesson-links"></div>
+              <div id="lessonTags" class="tag-row"></div>
+            </div>
+
+            <nav id="lessonToc" class="toc-bar hidden" aria-label="On this page"></nav>
+
+            <div id="lessonBody" class="prose"></div>
+
+            <div id="lessonQuizCta" class="lesson-quiz-cta hidden">
+              <div>
+                <strong>Check your understanding</strong>
+                <p id="lessonQuizCtaText" class="meta-text"></p>
+              </div>
+              <button id="launchLessonQuizBtn" class="btn btn-primary" type="button">Take Lesson Quiz</button>
+            </div>
+          </article>
+
+          <nav class="lesson-pager" aria-label="Lesson navigation">
+            <a id="prevLessonLink" class="btn btn-secondary hidden" href="#">&larr; Previous</a>
+            <span class="pager-spacer"></span>
+            <a id="nextLessonLink" class="btn btn-primary hidden" href="#">Next &rarr;</a>
+          </nav>
+        </section>
+
+        <!-- VIEW 3: PRACTICE QUIZ -->
+        <section id="viewQuiz" class="view hidden">
+          <!-- Screen 3A: Setup -->
+          <div id="quizSetupScreen">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Practice Quiz</h1>
+                <p id="quizBankSummary" class="page-subtitle">
+                  Canvas-style interactive quiz. Progress and attempt history stay in your browser.
+                </p>
+              </div>
+            </div>
+
+            <div id="resumeBanner" class="card resume-banner hidden">
+              <div>
+                <strong>You have an unfinished quiz attempt.</strong>
+                <p id="resumeBannerMeta" class="meta-text"></p>
+              </div>
+              <div class="header-actions">
+                <button id="resumeQuizBtn" class="btn btn-primary" type="button">Resume</button>
+                <button id="discardQuizBtn" class="btn btn-secondary" type="button">Discard</button>
+              </div>
+            </div>
+
+            <div class="card setup-card">
+              <div class="card-section-head">
+                <h2 class="section-heading">1. Select Lessons</h2>
+                <div class="inline-actions">
+                  <button id="selectCoreBtn" class="btn-link" type="button">Core only</button>
+                  <button id="selectAllBtn" class="btn-link" type="button">Select all</button>
+                  <button id="selectNoneBtn" class="btn-link" type="button">Clear</button>
+                </div>
+              </div>
+              <div id="quizModuleGrid" class="module-check-grid"></div>
+            </div>
+
+            <div class="card setup-card">
+              <h2 class="section-heading">2. Quiz Settings</h2>
+              <div class="settings-grid">
+                <label class="field-group">
+                  <span class="field-label">Mode</span>
+                  <select id="quizModeSelect" class="field-control">
+                    <option value="practice">Practice (instant feedback &amp; rationales)</option>
+                    <option value="exam">Exam (graded review after submit)</option>
+                  </select>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">Question Count</span>
+                  <select id="quizCountSelect" class="field-control">
+                    <option value="5">5 questions</option>
+                    <option value="10" selected>10 questions</option>
+                    <option value="20">20 questions</option>
+                    <option value="all">All matching questions</option>
+                  </select>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">Time Limit</span>
+                  <select id="quizTimerSelect" class="field-control">
+                    <option value="0" selected>Untimed</option>
+                    <option value="10">10 minutes</option>
+                    <option value="20">20 minutes</option>
+                    <option value="30">30 minutes</option>
+                  </select>
+                </label>
+                <label class="checkbox-field">
+                  <input id="quizShuffleCheck" type="checkbox" checked />
+                  <span>Shuffle questions and choices</span>
+                </label>
+              </div>
+              <div class="setup-footer">
+                <span id="matchingCountText" class="meta-text">0 matching questions selected</span>
+                <button id="startQuizBtn" class="btn btn-primary" type="button">Begin Quiz</button>
+              </div>
+            </div>
+
+            <div class="card setup-card">
+              <h2 class="section-heading">Attempt History</h2>
+              <div id="historyContainer"></div>
+            </div>
+          </div>
+
+          <!-- Screen 3B: Active Quiz -->
+          <div id="quizActiveScreen" class="hidden">
+            <div class="exam-grid">
+              <div class="exam-main">
+                <div class="card question-card">
+                  <div class="question-head">
+                    <div class="question-head-left">
+                      <strong id="questionCounter">Question 1</strong>
+                      <span id="questionPoints" class="pill pill-muted"></span>
+                      <span id="questionType" class="pill pill-blue"></span>
+                    </div>
+                    <button id="flagQuestionBtn" class="btn btn-secondary btn-sm" type="button" aria-pressed="false">
+                      Flag for review
+                    </button>
+                  </div>
+                  <div class="question-topic meta-text" id="questionTopic"></div>
+                  <div id="questionPrompt" class="question-prompt"></div>
+                  <div id="questionCodeWrap" class="hidden"></div>
+                  <div id="questionOptions" class="options-list"></div>
+                  <div id="practiceCheckRow" class="practice-check-row hidden">
+                    <button id="checkAnswerBtn" class="btn btn-secondary" type="button">Check Answer</button>
+                  </div>
+                  <div id="questionFeedback" class="feedback-box hidden"></div>
+                </div>
+
+                <div class="lesson-pager">
+                  <button id="prevQuestionBtn" class="btn btn-secondary" type="button">&larr; Previous</button>
+                  <button id="nextQuestionBtn" class="btn btn-primary" type="button">Next &rarr;</button>
+                </div>
+              </div>
+
+              <aside class="exam-sidebar" aria-label="Question navigator">
+                <div class="card nav-card">
+                  <div class="nav-card-head">
+                    <strong>Questions</strong>
+                    <span id="examTimer" class="timer-badge hidden"></span>
+                  </div>
+                  <p id="examModeLabel" class="meta-text"></p>
+                  <div class="filter-row" role="group" aria-label="Filter questions">
+                    <button class="filter-pill is-active" type="button" data-nav-filter="all">All</button>
+                    <button class="filter-pill" type="button" data-nav-filter="unanswered">Unanswered</button>
+                    <button class="filter-pill" type="button" data-nav-filter="flagged">Flagged</button>
+                  </div>
+                  <div id="questionNavGrid" class="q-nav-grid"></div>
+                  <div class="nav-summary meta-text" id="navSummaryText"></div>
+                  <button id="openSubmitModalBtn" class="btn btn-primary btn-block" type="button">Submit Quiz</button>
+                  <button id="exitQuizBtn" class="btn btn-secondary btn-block" type="button">Save &amp; Exit</button>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- Screen 3C: Graded Review -->
+          <div id="quizReviewScreen" class="hidden">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Graded Quiz Summary</h1>
+                <p id="reviewMeta" class="page-subtitle"></p>
+              </div>
+              <div class="header-actions">
+                <button id="retakeQuizBtn" class="btn btn-primary" type="button">New Quiz</button>
+                <a class="btn btn-secondary" href="#modules">Back to Modules</a>
+              </div>
+            </div>
+
+            <div class="stats-strip">
+              <div class="stat-tile card">
+                <span class="stat-label">Score</span>
+                <span id="reviewScorePct" class="stat-value">0%</span>
+              </div>
+              <div class="stat-tile card">
+                <span class="stat-label">Points</span>
+                <span id="reviewPoints" class="stat-value">0 / 0</span>
+              </div>
+              <div class="stat-tile card">
+                <span class="stat-label">Correct</span>
+                <span id="reviewCorrect" class="stat-value">0 / 0</span>
+              </div>
+              <div class="stat-tile card">
+                <span class="stat-label">Elapsed</span>
+                <span id="reviewElapsed" class="stat-value">0s</span>
+              </div>
+            </div>
+
+            <div class="card setup-card">
+              <h2 class="section-heading">Breakdown by Lesson</h2>
+              <div id="reviewBreakdown" class="breakdown-list"></div>
+            </div>
+
+            <div class="filter-row review-filter-row" role="group" aria-label="Filter review items">
+              <button class="filter-pill is-active" type="button" data-review-filter="all">All</button>
+              <button class="filter-pill" type="button" data-review-filter="incorrect">Incorrect</button>
+              <button class="filter-pill" type="button" data-review-filter="flagged">Flagged</button>
+            </div>
+
+            <div id="reviewItemsContainer" class="review-stack"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Accessible Confirmation Modal (no native alert/confirm) -->
+    <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="card modal-card">
+        <h2 id="modalTitle" class="section-heading">Confirm</h2>
+        <p id="modalMessage" class="modal-message"></p>
+        <div class="modal-actions">
+          <button id="modalCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="modalConfirmBtn" class="btn btn-primary" type="button">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

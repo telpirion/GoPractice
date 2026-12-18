@@ -1,0 +1,1284 @@
+{
+  "meta": {
+    "id": "cheat-sheet",
+    "number": 0,
+    "title": "Go Practice Quick Reference",
+    "subtitle": "Fast open-notes lookup sheet for file I/O, JSON, HTTP, concurrency primitives, and testing",
+    "group": "Reference",
+    "exercise": "exercises",
+    "run": "make all",
+    "test": "make test",
+    "estimated_minutes": 5,
+    "tags": [
+      "reference",
+      "cheat-sheet",
+      "idioms"
+    ],
+    "optional": false,
+    "source_md": "lessons/cheat-sheet.md"
+  },
+  "toc": [
+    {
+      "id": "how-to-pick-a-concurrency-primitive",
+      "level": 2,
+      "text": "How to pick a concurrency primitive"
+    },
+    {
+      "id": "file-i-o-and-permissions",
+      "level": 2,
+      "text": "File I/O and permissions"
+    },
+    {
+      "id": "json-in-four-lines",
+      "level": 2,
+      "text": "JSON in four lines"
+    },
+    {
+      "id": "http-and-httptest",
+      "level": 2,
+      "text": "HTTP and httptest"
+    },
+    {
+      "id": "testing-and-race-commands",
+      "level": 2,
+      "text": "Testing and -race commands"
+    },
+    {
+      "id": "top-gotchas-caught-in-this-repo",
+      "level": 2,
+      "text": "Top gotchas caught in this repo"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "how-to-pick-a-concurrency-primitive",
+      "runs": [
+        {
+          "t": "text",
+          "v": "How to pick a concurrency primitive"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "headers": [
+        [
+          {
+            "t": "text",
+            "v": "What you need"
+          }
+        ],
+        [
+          {
+            "t": "text",
+            "v": "Reach for"
+          }
+        ],
+        [
+          {
+            "t": "text",
+            "v": "Avoid"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "t": "text",
+              "v": "Guard a shared slice, map, or struct"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "sync.Mutex"
+            },
+            {
+              "t": "text",
+              "v": " (with "
+            },
+            {
+              "t": "code",
+              "v": "defer mu.Unlock()"
+            },
+            {
+              "t": "text",
+              "v": ")"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Unlocked reads/writes (fails "
+            },
+            {
+              "t": "code",
+              "v": "-race"
+            },
+            {
+              "t": "text",
+              "v": ")"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "text",
+              "v": "Wait for "
+            },
+            {
+              "t": "code",
+              "v": "N"
+            },
+            {
+              "t": "text",
+              "v": " goroutines to finish"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "sync.WaitGroup"
+            },
+            {
+              "t": "text",
+              "v": " ("
+            },
+            {
+              "t": "code",
+              "v": "Add"
+            },
+            {
+              "t": "text",
+              "v": " "
+            },
+            {
+              "t": "em",
+              "children": [
+                {
+                  "t": "text",
+                  "v": "before"
+                }
+              ]
+            },
+            {
+              "t": "text",
+              "v": " "
+            },
+            {
+              "t": "code",
+              "v": "go"
+            },
+            {
+              "t": "text",
+              "v": ")"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Busy spin-loop "
+            },
+            {
+              "t": "code",
+              "v": "for count > 0 {}"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "text",
+              "v": "Hand off values / synchronize two goroutines"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Unbuffered "
+            },
+            {
+              "t": "code",
+              "v": "chan T"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Closing from a receiver or two senders"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "text",
+              "v": "Cap concurrent file reads or RPCs"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Buffered semaphore "
+            },
+            {
+              "t": "code",
+              "v": "make(chan struct{}, N)"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Unbounded "
+            },
+            {
+              "t": "code",
+              "v": "go"
+            },
+            {
+              "t": "text",
+              "v": " per item in huge trees"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "text",
+              "v": "Wait until a complex predicate becomes true"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "sync.Cond"
+            },
+            {
+              "t": "text",
+              "v": " inside a "
+            },
+            {
+              "t": "strong",
+              "children": [
+                {
+                  "t": "code",
+                  "v": "for"
+                },
+                {
+                  "t": "text",
+                  "v": " loop"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "if !ready { cond.Wait() }"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "text",
+              "v": "Cancel work or enforce a deadline"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "context.Context"
+            },
+            {
+              "t": "text",
+              "v": " / "
+            },
+            {
+              "t": "code",
+              "v": "context.WithTimeout"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Ignoring timeouts on network calls"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "file-i-o-and-permissions",
+      "runs": [
+        {
+          "t": "text",
+          "v": "File I/O and permissions"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Read whole small file:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "data, err := os.ReadFile(path)"
+                },
+                {
+                  "t": "text",
+                  "v": " (replaces "
+                },
+                {
+                  "t": "code",
+                  "v": "ioutil.ReadFile"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Write whole small file:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "err := os.WriteFile(path, data, 0o644)"
+                },
+                {
+                  "t": "text",
+                  "v": " -- use octal permission bits, "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "not"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "fs.ModeAppend"
+                },
+                {
+                  "t": "text",
+                  "v": " or "
+                },
+                {
+                  "t": "code",
+                  "v": "fs.ModeExclusive"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Append without rewriting:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Walk a directory tree:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "filepath.WalkDir(root, fn)"
+                },
+                {
+                  "t": "text",
+                  "v": " and return "
+                },
+                {
+                  "t": "code",
+                  "v": "filepath.SkipDir"
+                },
+                {
+                  "t": "text",
+                  "v": " to skip "
+                },
+                {
+                  "t": "code",
+                  "v": ".git"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Never call "
+                    },
+                    {
+                      "t": "code",
+                      "v": "os.Chdir"
+                    },
+                    {
+                      "t": "text",
+                      "v": " inside helpers:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Pass paths explicitly so callers and tests stay concurrency-safe."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "json-in-four-lines",
+      "runs": [
+        {
+          "t": "text",
+          "v": "JSON in four lines"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Decode from "
+                    },
+                    {
+                      "t": "code",
+                      "v": "[]byte"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "json.Unmarshal(raw, &dst)"
+                },
+                {
+                  "t": "text",
+                  "v": " (rejects trailing garbage; use "
+                },
+                {
+                  "t": "code",
+                  "v": "json.NewDecoder"
+                },
+                {
+                  "t": "text",
+                  "v": " for streams)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Guard "
+                    },
+                    {
+                      "t": "code",
+                      "v": "null"
+                    },
+                    {
+                      "t": "text",
+                      "v": " into a map:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " If "
+                },
+                {
+                  "t": "code",
+                  "v": "data == nil { data = make(map[string]any) }"
+                },
+                {
+                  "t": "text",
+                  "v": " before assigning "
+                },
+                {
+                  "t": "code",
+                  "v": "data[k] = v"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Pretty-print for git diffs:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "out, err := json.MarshalIndent(data, \"\", \"  \")"
+                },
+                {
+                  "t": "text",
+                  "v": " plus a trailing "
+                },
+                {
+                  "t": "code",
+                  "v": "'\\n'"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Number precision:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Numbers decoded into "
+                },
+                {
+                  "t": "code",
+                  "v": "any"
+                },
+                {
+                  "t": "text",
+                  "v": " become "
+                },
+                {
+                  "t": "code",
+                  "v": "float64"
+                },
+                {
+                  "t": "text",
+                  "v": "; use structs or "
+                },
+                {
+                  "t": "code",
+                  "v": "decoder.UseNumber()"
+                },
+                {
+                  "t": "text",
+                  "v": " for exact 64-bit integers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "http-and-httptest",
+      "runs": [
+        {
+          "t": "text",
+          "v": "HTTP and "
+        },
+        {
+          "t": "code",
+          "v": "httptest"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Use an explicit "
+                },
+                {
+                  "t": "code",
+                  "v": "mux := http.NewServeMux()"
+                },
+                {
+                  "t": "text",
+                  "v": " instead of "
+                },
+                {
+                  "t": "code",
+                  "v": "http.DefaultServeMux"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Configure "
+                },
+                {
+                  "t": "code",
+                  "v": "&http.Server{Addr: \"127.0.0.1:8000\", Handler: mux, ReadHeaderTimeout: 5 * time.Second}"
+                },
+                {
+                  "t": "text",
+                  "v": " instead of bare "
+                },
+                {
+                  "t": "code",
+                  "v": "http.ListenAndServe"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Set "
+                },
+                {
+                  "t": "code",
+                  "v": "Content-Type"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "X-Content-Type-Options: nosniff"
+                },
+                {
+                  "t": "text",
+                  "v": " when writing responses derived from request input."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Test handlers in memory with "
+                },
+                {
+                  "t": "code",
+                  "v": "httptest.NewRequest"
+                },
+                {
+                  "t": "text",
+                  "v": " + "
+                },
+                {
+                  "t": "code",
+                  "v": "httptest.NewRecorder"
+                },
+                {
+                  "t": "text",
+                  "v": " + "
+                },
+                {
+                  "t": "code",
+                  "v": "mux.ServeHTTP(rec, req)"
+                },
+                {
+                  "t": "text",
+                  "v": ", and read the body with "
+                },
+                {
+                  "t": "code",
+                  "v": "io.ReadAll(res.Body)"
+                },
+                {
+                  "t": "text",
+                  "v": " (after "
+                },
+                {
+                  "t": "code",
+                  "v": "defer res.Body.Close()"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "testing-and-race-commands",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Testing and "
+        },
+        {
+          "t": "code",
+          "v": "-race"
+        },
+        {
+          "t": "text",
+          "v": " commands"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "make all                          # Rebuild docs, vet, test -race, and build\nmake test                         # go test -count=1 -race ./...\ngo test -v ./exercises/04-channels\ngo test -run TestAppendLine ./exercises/01-file-io\ngo vet ./..."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Copy any writable "
+                },
+                {
+                  "t": "code",
+                  "v": "testdata/"
+                },
+                {
+                  "t": "text",
+                  "v": " fixture into "
+                },
+                {
+                  "t": "code",
+                  "v": "t.TempDir()"
+                },
+                {
+                  "t": "text",
+                  "v": " so "
+                },
+                {
+                  "t": "code",
+                  "v": "go test"
+                },
+                {
+                  "t": "text",
+                  "v": " never dirties "
+                },
+                {
+                  "t": "code",
+                  "v": "git status"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Use "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Fatalf"
+                },
+                {
+                  "t": "text",
+                  "v": " when a prerequisite or error check fails and continuing would cause misleading errors; use "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Errorf"
+                },
+                {
+                  "t": "text",
+                  "v": " when checking independent expectations inside a table-driven test loop."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Always run concurrency tests with "
+                },
+                {
+                  "t": "code",
+                  "v": "-race"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "-count=1"
+                },
+                {
+                  "t": "text",
+                  "v": " (disables Go's test cache)."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "top-gotchas-caught-in-this-repo",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Top gotchas caught in this repo"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Self-cycle on empty linked list "
+                    },
+                    {
+                      "t": "code",
+                      "v": "Add"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Missing "
+                },
+                {
+                  "t": "code",
+                  "v": "return"
+                },
+                {
+                  "t": "text",
+                  "v": " after setting "
+                },
+                {
+                  "t": "code",
+                  "v": "l.Head = node"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Closed-channel spin-loop:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "for { if v, ok := <-ch; ok { ... } }"
+                },
+                {
+                  "t": "text",
+                  "v": " spins forever with no "
+                },
+                {
+                  "t": "code",
+                  "v": "else"
+                },
+                {
+                  "t": "text",
+                  "v": "; prefer "
+                },
+                {
+                  "t": "code",
+                  "v": "for v := range ch"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Locked early return:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Exiting "
+                },
+                {
+                  "t": "code",
+                  "v": "helloCustomer"
+                },
+                {
+                  "t": "text",
+                  "v": " on shutdown without "
+                },
+                {
+                  "t": "code",
+                  "v": "defer s.lock.Unlock()"
+                },
+                {
+                  "t": "text",
+                  "v": " deadlocks every other barber."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Ignored function parameter:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "doDay2(resourceFile)"
+                },
+                {
+                  "t": "text",
+                  "v": " hardcoded "
+                },
+                {
+                  "t": "code",
+                  "v": "\"resources/day2.txt\""
+                },
+                {
+                  "t": "text",
+                  "v": " until tested with a temp file."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Escaping regex literals:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Wrap user search words in "
+                },
+                {
+                  "t": "code",
+                  "v": "regexp.QuoteMeta"
+                },
+                {
+                  "t": "text",
+                  "v": " before "
+                },
+                {
+                  "t": "code",
+                  "v": "regexp.Compile"
+                },
+                {
+                  "t": "text",
+                  "v": ", and compile once per term rather than once per file."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Multi-byte UTF-8:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "message[i]"
+                },
+                {
+                  "t": "text",
+                  "v": " indexes bytes, not characters; convert to "
+                },
+                {
+                  "t": "code",
+                  "v": "[]rune(message)"
+                },
+                {
+                  "t": "text",
+                  "v": " when stepping by character."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go02-01",
+    "topic": "Unmarshal vs. Decoder",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "You already read a full JSON config file into `raw []byte`. What is one advantage of `json.Unmarshal` over `json.NewDecoder`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`json.Unmarshal` accepts trailing non-JSON garbage at the end of the file.",
+        "rationale": "Incorrect: It is the opposite -- `json.Unmarshal` expects a single complete JSON value and rejects trailing garbage."
+      },
+      {
+        "id": "b",
+        "text": "`json.Unmarshal` is shorter and rejects unexpected trailing bytes after the first JSON value.",
+        "rationale": "Correct: `json.NewDecoder` is designed for streams and stops after reading the first JSON token."
+      },
+      {
+        "id": "c",
+        "text": "`json.Unmarshal` decodes JSON numbers directly into `int64` when targeting `any`.",
+        "rationale": "Incorrect: Both `Unmarshal` and a default `Decoder` decode numbers into `float64` when targeting `any`."
+      },
+      {
+        "id": "d",
+        "text": "`json.Unmarshal` preserves the original key order of a JSON object inside a Go map.",
+        "rationale": "Incorrect: Go maps are unordered; `encoding/json` sorts map keys alphabetically when marshaling."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Use `json.Unmarshal` when the full payload is already in a `[]byte`; reserve `json.NewDecoder` for streaming `io.Reader` inputs.",
+    "lesson_id": "02-json-files"
+  },
+  {
+    "id": "go02-02",
+    "topic": "Nil maps",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "Suppose `sample.json` contains only the text `null`. What happens if the `if data == nil` guard is removed?",
+    "code": "var data map[string]any\n_ = json.Unmarshal([]byte(\"null\"), &data)\ndata[\"test\"] = \"ok\"",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`json.Unmarshal` returns a syntax error.",
+        "rationale": "Incorrect: `null` is valid JSON, so `Unmarshal` returns `nil` and leaves `data` as `nil`."
+      },
+      {
+        "id": "b",
+        "text": "The assignment panics at runtime (`assignment to entry in nil map`).",
+        "rationale": "Correct: Reading from a `nil` map is safe in Go, but writing to a `nil` map panics."
+      },
+      {
+        "id": "c",
+        "text": "Go allocates `data` automatically on the first key assignment.",
+        "rationale": "Incorrect: Unlike `append` on a `nil` slice, assigning into a `nil` map does not allocate it."
+      },
+      {
+        "id": "d",
+        "text": "The assignment is silently ignored.",
+        "rationale": "Incorrect: Writing to a `nil` map always triggers a runtime panic."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Unmarshaling `null` into a map sets it to `nil`. Always initialize with `make(map[string]any)` before writing keys.",
+    "lesson_id": "02-json-files"
+  },
+  {
+    "id": "go02-03",
+    "topic": "Number precision",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "When decoding `{\"id\": 9007199254740993}` into `map[string]any` using `json.Unmarshal`, what Go type holds the value of `\"id\"`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`int64`",
+        "rationale": "Incorrect: `encoding/json` only decodes into `int64` if the destination field has a concrete integer type."
+      },
+      {
+        "id": "b",
+        "text": "`uint64`",
+        "rationale": "Incorrect: Targeting `any` defaults all JSON numbers to `float64`."
+      },
+      {
+        "id": "c",
+        "text": "`float64` (which can round integers past 2^53)",
+        "rationale": "Correct: IEEE 754 `float64` loses exact precision beyond 2^53; use a struct or `decoder.UseNumber()` for exact 64-bit IDs."
+      },
+      {
+        "id": "d",
+        "text": "`string`",
+        "rationale": "Incorrect: Only quoted JSON values decode as `string`."
+      }
+    ],
+    "correct_option_id": "c",
+    "solution": "Use concrete struct fields or `decoder.UseNumber()` whenever exact 64-bit integer precision matters.",
+    "lesson_id": "02-json-files"
+  },
+  {
+    "id": "go02-04",
+    "topic": "Key ordering",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "Even though Go map iteration order is randomized, `json.Marshal` and `json.MarshalIndent` sort map keys alphabetically so output is deterministic.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Correct: `encoding/json` sorts string-keyed maps before serializing them, which keeps diffs and tests stable."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Incorrect: While `for range` over a map is randomized, `encoding/json` explicitly sorts map keys."
+      }
+    ],
+    "correct_option_id": "true",
+    "solution": "`encoding/json` sorts map keys lexicographically, making `json.MarshalIndent` deterministic in diffs.",
+    "lesson_id": "02-json-files"
+  },
+  {
+    "id": "go02-05",
+    "topic": "Exclusive creation",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "If you actually want creating a JSON file to fail when the file already exists, what should you use instead of `os.WriteFile(path, data, fs.ModeExclusive)`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)`",
+        "rationale": "Correct: `O_CREATE|O_EXCL` atomically creates the file and fails with `os.ErrExist` if it already exists."
+      },
+      {
+        "id": "b",
+        "text": "`os.WriteFile(path, data, 0o400)`",
+        "rationale": "Incorrect: `0o400` only sets read-only permissions on a new file; it does not enforce exclusive creation."
+      },
+      {
+        "id": "c",
+        "text": "`os.Open(path)` followed by `f.Write(data)`",
+        "rationale": "Incorrect: `os.Open` opens an existing file read-only."
+      },
+      {
+        "id": "d",
+        "text": "`json.MarshalIndent` with an `\"excl\"` prefix",
+        "rationale": "Incorrect: The prefix string in `MarshalIndent` is prepended to each formatted line, not a file-creation option."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Just like `fs.ModeAppend`, `fs.ModeExclusive` is a mode bit, not an `os.OpenFile` flag. Use `os.O_CREATE|os.O_EXCL|os.O_WRONLY` with permission bits like `0o644`.",
+    "lesson_id": "02-json-files"
+  }
+]

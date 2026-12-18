@@ -1,0 +1,19 @@
+{
+  "id": "go-practice",
+  "badge": "GoPractice",
+  "title": "Go Practice Study Guide",
+  "subtitle": "Canvas-style lesson reader, quick reference, and interactive practice quiz for core Go exercises and patterns.",
+  "repo_url": "https://github.com/telpirion/GoPractice",
+  "repo_branch": "main",
+  "site_url": "https://telpirion.com/study",
+  "site_label": "Coding Study",
+  "default_lang": "go",
+  "storage_prefix": "gopractice_guide_v1",
+  "disclaimer": "These study materials were compiled with AI assistance and edited by Eric Schmidt (@telpirion).",
+  "group_order": [
+    "Foundations",
+    "Algorithms & Text",
+    "Concurrency & CLI",
+    "Isolated Module"
+  ]
+}

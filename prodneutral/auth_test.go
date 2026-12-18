@@ -1,18 +1,22 @@
 package prodneutral
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
 
 func TestWithADC(t *testing.T) {
-	err := withADCCredentials()
-
-	if err != nil {
+	if err := withADCCredentials(); err != nil {
 		t.Errorf("auth: couldn't construct client: %v", err)
 	}
 }
 
 func TestWithManualCredentials(t *testing.T) {
-	err := withManualCredentials("/Users/erschmid/Devtools/vidint-erschmid.json")
-	if err != nil {
+	credPath := os.Getenv("GOOGLE_APPLICATION_CREDENTIALS")
+	if credPath == "" {
+		t.Skip("set GOOGLE_APPLICATION_CREDENTIALS to run manual credentials test")
+	}
+	if err := withManualCredentials(credPath); err != nil {
 		t.Errorf("auth: couldn't construct client: %v", err)
 	}
 }

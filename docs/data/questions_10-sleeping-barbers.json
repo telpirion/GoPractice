@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go10-01",
+    "topic": "Deadlock on early return",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "Why does this original `helloCustomer` snippet deadlock when closing a shop with 3 sleeping barbers?",
+    "code": "func (s *barberShop) helloCustomer(id int) {\n\ts.lock.Lock()\n\tif s.waitingCustomers.Size() == 0 && s.barberChairs[id] < 0 {\n\t\ts.condBarberSleeping[id].Wait()\n\t}\n\tif s.isQuittingTime {\n\t\treturn\n\t}\n\t...\n\ts.lock.Unlock()\n}",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "`cond.Wait()` returns with `s.lock` *re-acquired*, so returning early without calling `s.lock.Unlock()` leaves the mutex locked forever.",
+        "rationale": "Correct: The first barber to exit on shutdown keeps `s.lock`, blocking every other barber from waking up or acquiring the lock."
+      },
+      {
+        "id": "b",
+        "text": "`cond.Wait()` permanently destroys `s.lock`.",
+        "rationale": "Incorrect: `Wait()` atomically unlocks on entry and re-locks before returning."
+      },
+      {
+        "id": "c",
+        "text": "`return` is not allowed inside a method with a pointer receiver.",
+        "rationale": "Incorrect: `return` is allowed; the missing unlock is the bug."
+      },
+      {
+        "id": "d",
+        "text": "Reading `s.isQuittingTime` blocks until another customer arrives.",
+        "rationale": "Incorrect: Reading a `bool` never blocks."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Pair `s.lock.Lock()` with `defer s.lock.Unlock()` at the top of the method so early returns can never leak the lock.",
+    "lesson_id": "10-sleeping-barbers"
+  },
+  {
+    "id": "go10-02",
+    "topic": "Condition variable wait guard",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "With `sync.Cond`, once `cond.Wait()` returns you can safely assume your condition is true without re-checking it in a `for` loop.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Incorrect: Another goroutine may grab the resource before you re-acquire the mutex, or a wakeup may be spurious."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Correct: Go's `sync.Cond.Wait` documentation explicitly requires `for !condition() { c.Wait() }`."
+      }
+    ],
+    "correct_option_id": "false",
+    "solution": "Always wrap `cond.Wait()` in a `for` loop that re-tests the predicate after re-acquiring the mutex.",
+    "lesson_id": "10-sleeping-barbers"
+  },
+  {
+    "id": "go10-03",
+    "topic": "Signal vs. Broadcast",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does `byeCustomer` call `s.condCustomersWaiting.Broadcast()` instead of `Signal()` when a barber becomes free?",
+    "code": "for s.availableBarbers.Size() == 0 || s.waitingCustomers.Peek() != customerID {\n\ts.condCustomersWaiting.Wait()\n}",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "Because `Signal()` wakes *every* goroutine in Go, whereas `Broadcast()` wakes one.",
+        "rationale": "Incorrect: It is the reverse -- `Signal()` wakes one waiter and `Broadcast()` wakes all waiters."
+      },
+      {
+        "id": "b",
+        "text": "Because each waiting customer has a *different* predicate (`Peek() == customerID`); `Broadcast()` ensures the customer at the front of the FIFO queue actually wakes up.",
+        "rationale": "Correct: If `Signal()` woke the second customer in line, that customer would go back to sleep and the front customer would stay stuck."
+      },
+      {
+        "id": "c",
+        "text": "Because `Signal()` cannot be called while holding `s.lock`.",
+        "rationale": "Incorrect: `Signal()` may be called either with or without holding the lock."
+      },
+      {
+        "id": "d",
+        "text": "Because `Broadcast()` automatically calls `s.lock.Unlock()`.",
+        "rationale": "Incorrect: Neither `Signal()` nor `Broadcast()` unlocks the mutex."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Use `Signal()` when *any* waiter can proceed; use `Broadcast()` when waiters share one `sync.Cond` with distinct predicates (like FIFO turn order).",
+    "lesson_id": "10-sleeping-barbers"
+  },
+  {
+    "id": "go10-04",
+    "topic": "Symmetric shutdown",
+    "type": "multiple_answers",
+    "points": 3,
+    "prompt": "Which steps in `runSimulation` prevent leaked barber goroutines and data races when the simulation ends? (Select all that apply.)",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Wait for `customerWG.Wait()` before calling `shop.quit()`.",
+        "rationale": "Correct: Ensures every arriving customer is served or dropped before closing the shop."
+      },
+      {
+        "id": "b",
+        "text": "Set `isQuittingTime = true` under `s.lock` and signal each sleeping barber.",
+        "rationale": "Correct: Protects `isQuittingTime` from races and wakes any barber blocked in `helloCustomer`."
+      },
+      {
+        "id": "c",
+        "text": "Wait for `barberWG.Wait()` after calling `shop.quit()`.",
+        "rationale": "Correct: Confirms every barber goroutine has exited cleanly before the function returns."
+      },
+      {
+        "id": "d",
+        "text": "Read `shop.isQuittingTime` inside `barber()` without holding `s.lock`.",
+        "rationale": "Incorrect: Reading `isQuittingTime` unlocked is a data race; `helloCustomer` checks it under `s.lock` and returns `bool`."
+      }
+    ],
+    "correct_option_ids": ["a", "b", "c"],
+    "solution": "Wait for producers/customers, signal shutdown under the mutex, and wait for workers/barbers to exit before returning or reading final counters.",
+    "lesson_id": "10-sleeping-barbers"
+  },
+  {
+    "id": "go10-05",
+    "topic": "Zero waiting chairs",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "With `numBarbers = 1` and `numChairs = 0`, what happens when Customer 0 arrives at an empty shop while Barber 0 is sleeping?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Customer 0 is immediately dropped because there are zero waiting chairs.",
+        "rationale": "Incorrect: Waiting chairs are only needed when no barber is immediately available (or someone is already waiting)."
+      },
+      {
+        "id": "b",
+        "text": "Customer 0 skips the waiting queue, claims Barber 0 directly, and wakes Barber 0 up.",
+        "rationale": "Correct: Because `availableBarbers.Size() > 0 && waitingCustomers.Size() == 0`, the waiting-room branch is skipped."
+      },
+      {
+        "id": "c",
+        "text": "The shop deadlocks waiting for a chair.",
+        "rationale": "Incorrect: When all barbers are busy and `maxWaitingChairs == 0`, subsequent customers return `-1` immediately."
+      },
+      {
+        "id": "d",
+        "text": "`runSimulation` returns an invalid-arguments error.",
+        "rationale": "Incorrect: `numChairs == 0` is valid; only `numBarbers <= 0` or negative counts return an error."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "A shop with zero waiting chairs can still serve one customer per barber concurrently; only extra customers arriving while all barbers are busy get dropped.",
+    "lesson_id": "10-sleeping-barbers"
+  }
+]

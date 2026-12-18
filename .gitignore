@@ -1,17 +1,23 @@
-# Binaries for programs and plugins
+# Binaries and build outputs
+bin/
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
 
-# Test binary, built with `go test -c`
+# Test binaries and coverage
 *.test
-
-# Output of the go coverage tool, specifically when used with LiteIDE
 *.out
+coverage.out
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
+# Local Go workspaces (keep prodneutral isolated from root go test ./...)
+go.work
+go.work.sum
 
+# Python helper caches
+__pycache__/
+*.pyc
+
+# OS metadata
 .DS_Store

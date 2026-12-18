@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go11-01",
+    "topic": "Module isolation",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why does `prodneutral/` keep its own `go.mod` file instead of sharing the repository root `go.mod`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Because Go forbids importing `cloud.google.com/go/*` packages from a root module.",
+        "rationale": "Incorrect: Any module can import them; keeping them separate is an intentional boundary choice."
+      },
+      {
+        "id": "b",
+        "text": "Because `go test ./...` at the repo root automatically skips subdirectories that contain their own `go.mod`, keeping the core exercises offline and dependency-free.",
+        "rationale": "Correct: Learners running `make test` do not need to download dozens of transitive gRPC/protobuf modules."
+      },
+      {
+        "id": "c",
+        "text": "Because Go requires one `go.mod` per `.go` file.",
+        "rationale": "Incorrect: A single `go.mod` typically governs many packages and files."
+      },
+      {
+        "id": "d",
+        "text": "Because `prodneutral` is written in Python.",
+        "rationale": "Incorrect: All 8 snippets in `prodneutral/` are Go."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "A nested `go.mod` cleanly isolates heavy or optional SDK dependencies from the repository's default `go test ./...` path.",
+    "lesson_id": "11-gcp-client-patterns"
+  },
+  {
+    "id": "go11-02",
+    "topic": "Authentication",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "How do you avoid committing or hardcoding service-account JSON file paths in Google Cloud Go apps and tests?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "Use Application Default Credentials (ADC) with `NewClient(ctx)` by default, and read any explicit path from `GOOGLE_APPLICATION_CREDENTIALS`.",
+        "rationale": "Correct: ADC automatically discovers `gcloud auth application-default login` locally and the attached service account on Cloud Run or GKE."
+      },
+      {
+        "id": "b",
+        "text": "Store the JSON key inside `/Users/<name>/Devtools/` and commit that path in `auth_test.go`.",
+        "rationale": "Incorrect: That breaks for every other developer and machine (and was removed during this refactor)."
+      },
+      {
+        "id": "c",
+        "text": "Paste the private key as a `const` string at the top of `auth.go`.",
+        "rationale": "Incorrect: Never hardcode credentials or private keys in source code."
+      },
+      {
+        "id": "d",
+        "text": "Pass the key inside the URL query string.",
+        "rationale": "Incorrect: Never send credentials in URL parameters, where they leak into logs and referrers."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Prefer ADC over static key files, and skip manual-credential tests when `GOOGLE_APPLICATION_CREDENTIALS` is unset.",
+    "lesson_id": "11-gcp-client-patterns"
+  },
+  {
+    "id": "go11-03",
+    "topic": "Client options",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Which `google.golang.org/api/option` helper in `prodneutral/hostname.go` routes a client to a regional endpoint like `eu-vision.googleapis.com:443`?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`option.WithGRPCConnectionPool`",
+        "rationale": "Incorrect: That sets the number of underlying gRPC connections (`connection.go`)."
+      },
+      {
+        "id": "b",
+        "text": "`option.WithEndpoint`",
+        "rationale": "Correct: `option.WithEndpoint(\"eu-vision.googleapis.com:443\")` overrides the default API hostname."
+      },
+      {
+        "id": "c",
+        "text": "`option.WithCredentialsFile`",
+        "rationale": "Incorrect: That supplies an explicit JSON credentials file (`auth.go`)."
+      },
+      {
+        "id": "d",
+        "text": "`option.WithHTTPClient`",
+        "rationale": "Incorrect: That replaces the underlying HTTP transport rather than changing the endpoint hostname."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Use `option.WithEndpoint` to target regional endpoints or local emulators.",
+    "lesson_id": "11-gcp-client-patterns"
+  },
+  {
+    "id": "go11-04",
+    "topic": "Client lifecycle",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "Google Cloud Go clients are safe for concurrent use across goroutines, so production services generally reuse a single client and call `defer client.Close()` on shutdown.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Correct: Reusing a client avoids repeatedly opening gRPC/TLS connections, and `Close()` releases pooled connections cleanly."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Incorrect: Constructing a brand-new client per incoming request wastes latency, sockets, and file descriptors."
+      }
+    ],
+    "correct_option_id": "true",
+    "solution": "Share one Google Cloud client across goroutines and close it once during shutdown.",
+    "lesson_id": "11-gcp-client-patterns"
+  },
+  {
+    "id": "go11-05",
+    "topic": "Pagination",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "In `prodneutral/paging.go`, when does the pagination loop stop requesting further pages?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "When `resp.NextPageToken == \"\"`.",
+        "rationale": "Correct: An empty `NextPageToken` signals that there are no more pages to fetch."
+      },
+      {
+        "id": "b",
+        "text": "After exactly 5 iterations.",
+        "rationale": "Incorrect: `PageSize: 5` limits items *per page*, not the total number of pages."
+      },
+      {
+        "id": "c",
+        "text": "When `resp.Roles` contains fewer than `PageSize` items on the first page.",
+        "rationale": "Incorrect: Some Google Cloud APIs may return fewer than `PageSize` items even when `NextPageToken` is still non-empty; always check `NextPageToken`."
+      },
+      {
+        "id": "d",
+        "text": "When `c.ListRoles` returns `io.EOF`.",
+        "rationale": "Incorrect: Raw paginated RPCs signal completion with an empty `NextPageToken` (high-level `iterator` wrappers return `iterator.Done`)."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Keep looping with `PageToken = resp.NextPageToken` until `resp.NextPageToken == \"\"` (or use `iterator.Done` when calling a generated `*Iterator`).",
+    "lesson_id": "11-gcp-client-patterns"
+  }
+]

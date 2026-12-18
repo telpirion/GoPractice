@@ -1,0 +1,770 @@
+{
+  "meta": {
+    "id": "11-gcp-client-patterns",
+    "number": 11,
+    "title": "GCP Client-Library Patterns (Optional)",
+    "subtitle": "Isolated prodneutral module covering ADC, connection pools, endpoints, LROs, paging, retries, and timeouts",
+    "group": "Isolated Module",
+    "exercise": "prodneutral",
+    "run": "make build-prodneutral",
+    "test": "make test-prodneutral",
+    "estimated_minutes": 15,
+    "tags": [
+      "gcp",
+      "grpc",
+      "protobuf",
+      "client-options",
+      "optional"
+    ],
+    "optional": true,
+    "source_md": "lessons/11-gcp-client-patterns.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "pattern-map",
+      "level": 2,
+      "text": "Pattern map"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "what-was-cleaned-up-during-isolation",
+      "level": 2,
+      "text": "What was cleaned up during isolation"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Review eight "
+        },
+        {
+          "t": "strong",
+          "children": [
+            {
+              "t": "text",
+              "v": "product-neutral"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "v": " Google Cloud Go client-library patterns stored inside the isolated "
+        },
+        {
+          "t": "code",
+          "v": "prodneutral/"
+        },
+        {
+          "t": "text",
+          "v": " module. These snippets were written for cross-service SDK documentation (and later kept out of the root "
+        },
+        {
+          "t": "code",
+          "v": "go.mod"
+        },
+        {
+          "t": "text",
+          "v": " so "
+        },
+        {
+          "t": "code",
+          "v": "GoPractice"
+        },
+        {
+          "t": "text",
+          "v": " stays fast, offline, and dependency-free)."
+        }
+      ]
+    },
+    {
+      "type": "blockquote",
+      "runs": [
+        {
+          "t": "strong",
+          "children": [
+            {
+              "t": "text",
+              "v": "Note:"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "v": " "
+        },
+        {
+          "t": "code",
+          "v": "prodneutral/"
+        },
+        {
+          "t": "text",
+          "v": " keeps its own "
+        },
+        {
+          "t": "code",
+          "v": "go.mod"
+        },
+        {
+          "t": "text",
+          "v": " and "
+        },
+        {
+          "t": "code",
+          "v": "go.sum"
+        },
+        {
+          "t": "text",
+          "v": " pinned to the original 2022 Google Cloud SDK versions. Running "
+        },
+        {
+          "t": "code",
+          "v": "go test ./..."
+        },
+        {
+          "t": "text",
+          "v": " at the repository root intentionally skips it."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "pattern-map",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Pattern map"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "headers": [
+        [
+          {
+            "t": "text",
+            "v": "File"
+          }
+        ],
+        [
+          {
+            "t": "text",
+            "v": "Key API / Option"
+          }
+        ],
+        [
+          {
+            "t": "text",
+            "v": "What it demonstrates"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "t": "code",
+              "v": "auth.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "option.WithCredentialsFile"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Defaulting to Application Default Credentials (ADC) versus passing an explicit JSON key path"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "connection.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "option.WithGRPCConnectionPool"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Opening a pool of gRPC channels instead of sharing one TCP connection under heavy load"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "hostname.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "option.WithEndpoint"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Routing calls to a regional endpoint such as "
+            },
+            {
+              "t": "code",
+              "v": "eu-vision.googleapis.com:443"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "lro.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "longrunning"
+            },
+            {
+              "t": "text",
+              "v": " + "
+            },
+            {
+              "t": "code",
+              "v": "op.Name()"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Starting a long-running operation, recording its operation name, and polling/resuming it later"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "paging.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "NextPageToken"
+            },
+            {
+              "t": "text",
+              "v": " loop"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Stepping through paginated IAM list results until "
+            },
+            {
+              "t": "code",
+              "v": "resp.NextPageToken == \"\""
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "protobufval.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "structpb.NewValue"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Building dynamic, schema-less "
+            },
+            {
+              "t": "code",
+              "v": "google.protobuf.Value"
+            },
+            {
+              "t": "text",
+              "v": " messages from Go maps"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "retries.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "grpc.WithConnectParams"
+            },
+            {
+              "t": "text",
+              "v": " / "
+            },
+            {
+              "t": "code",
+              "v": "backoff"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Customizing client retry and backoff behavior"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "t": "code",
+              "v": "timeouts.go"
+            }
+          ],
+          [
+            {
+              "t": "code",
+              "v": "context.WithTimeout"
+            },
+            {
+              "t": "text",
+              "v": " + "
+            },
+            {
+              "t": "code",
+              "v": "gax.CallOption"
+            }
+          ],
+          [
+            {
+              "t": "text",
+              "v": "Bounding an entire request with a context deadline or tuning per-call gRPC keepalive/options"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Why keep an isolated "
+                    },
+                    {
+                      "t": "code",
+                      "v": "go.mod"
+                    },
+                    {
+                      "t": "text",
+                      "v": "?"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Go treats any subdirectory containing its own "
+                },
+                {
+                  "t": "code",
+                  "v": "go.mod"
+                },
+                {
+                  "t": "text",
+                  "v": " as a separate module. Keeping "
+                },
+                {
+                  "t": "code",
+                  "v": "prodneutral/go.mod"
+                },
+                {
+                  "t": "text",
+                  "v": " separate means learners cloning "
+                },
+                {
+                  "t": "code",
+                  "v": "GoPractice"
+                },
+                {
+                  "t": "text",
+                  "v": " never wait to download dozens of transitive gRPC/protobuf modules just to run "
+                },
+                {
+                  "t": "code",
+                  "v": "kata1"
+                },
+                {
+                  "t": "text",
+                  "v": "–"
+                },
+                {
+                  "t": "code",
+                  "v": "kata5"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Prefer ADC over key files:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " In production (Cloud Run, GKE, Compute Engine) and local dev ("
+                },
+                {
+                  "t": "code",
+                  "v": "gcloud auth application-default login"
+                },
+                {
+                  "t": "text",
+                  "v": "), "
+                },
+                {
+                  "t": "code",
+                  "v": "storage.NewClient(ctx)"
+                },
+                {
+                  "t": "text",
+                  "v": " with no credential option automatically picks up the active identity. Avoid hardcoding service-account JSON paths inside source files or tests."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Reuse clients, close them on shutdown:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Google Cloud Go clients are safe for concurrent use and manage connection pools internally. Create one client per process or long-lived worker, and call "
+                },
+                {
+                  "t": "code",
+                  "v": "defer client.Close()"
+                },
+                {
+                  "t": "text",
+                  "v": " when tearing down (as shown in "
+                },
+                {
+                  "t": "code",
+                  "v": "auth.go"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "paging.go"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Always bound network calls with a "
+                    },
+                    {
+                      "t": "code",
+                      "v": "context"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "context.WithTimeout"
+                },
+                {
+                  "t": "text",
+                  "v": " lets cancellation propagate cleanly across RPC boundaries so a stalled backend cannot hang your goroutine forever."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-was-cleaned-up-during-isolation",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What was cleaned up during isolation"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Moved "
+                    },
+                    {
+                      "t": "code",
+                      "v": "go.mod"
+                    },
+                    {
+                      "t": "text",
+                      "v": " and "
+                    },
+                    {
+                      "t": "code",
+                      "v": "go.sum"
+                    },
+                    {
+                      "t": "text",
+                      "v": " from the repo root into "
+                    },
+                    {
+                      "t": "code",
+                      "v": "prodneutral/"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Previously the root module itself was named "
+                },
+                {
+                  "t": "code",
+                  "v": "module prodneutral"
+                },
+                {
+                  "t": "text",
+                  "v": ", pulling GCP SDK dependencies into the top-level repo."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Removed a hardcoded local path in "
+                    },
+                    {
+                      "t": "code",
+                      "v": "auth_test.go"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " "
+                },
+                {
+                  "t": "code",
+                  "v": "TestWithManualCredentials"
+                },
+                {
+                  "t": "text",
+                  "v": " previously pointed to a local file on one machine; it now reads "
+                },
+                {
+                  "t": "code",
+                  "v": "GOOGLE_APPLICATION_CREDENTIALS"
+                },
+                {
+                  "t": "text",
+                  "v": " and calls "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Skip(...)"
+                },
+                {
+                  "t": "text",
+                  "v": " when unset."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "# Compile the isolated module without hitting live APIs:\nmake build-prodneutral\n\n# Run live integration tests (requires ADC; set env var for manual-credentials test):\nexport GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json\nmake test-prodneutral"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "If you want your editor to index both the root module and "
+        },
+        {
+          "t": "code",
+          "v": "prodneutral/"
+        },
+        {
+          "t": "text",
+          "v": " together, create a local (gitignored) workspace:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go work init . ./prodneutral"
+    }
+  ]
+}

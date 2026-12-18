@@ -1,0 +1,162 @@
+[
+  {
+    "id": "go09-01",
+    "topic": "Process-global state",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Why did removing `os.Chdir(*repoPath)` from `searchRepo` fix a bug with comma-separated searches and tests?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "The working directory is shared by the entire process; calling `os.Chdir(\"./exercises\")` once makes the second loop iteration look for `./exercises/exercises` and affects other tests.",
+        "rationale": "Correct: Passing `repoDir` directly to `filepath.WalkDir` keeps the process working directory untouched."
+      },
+      {
+        "id": "b",
+        "text": "`os.Chdir` only changes the directory for the current goroutine.",
+        "rationale": "Incorrect: On POSIX systems and Windows, the current working directory is process-wide, not per-goroutine."
+      },
+      {
+        "id": "c",
+        "text": "`os.Chdir` deletes `.git` directories automatically.",
+        "rationale": "Incorrect: `os.Chdir` only changes the working directory."
+      },
+      {
+        "id": "d",
+        "text": "`os.Chdir` refuses to accept relative paths.",
+        "rationale": "Incorrect: It accepts relative paths, which is precisely why calling it twice with the same relative path fails."
+      }
+    ],
+    "correct_option_id": "a",
+    "solution": "Avoid `os.Chdir` inside reusable helpers. Pass explicit root paths into `filepath.WalkDir` and compute display paths with `filepath.Rel`.",
+    "lesson_id": "09-file-search"
+  },
+  {
+    "id": "go09-02",
+    "topic": "Regex safety",
+    "type": "code_reading",
+    "points": 2,
+    "prompt": "Why does `compileTerms` call `regexp.QuoteMeta(tok)` on each whitespace-separated word before joining with `spacePattern`?",
+    "code": "for i, tok := range tokens {\n\tescaped[i] = regexp.QuoteMeta(tok)\n}\nre, err := regexp.Compile(strings.Join(escaped, spacePattern))",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "To make the search case-insensitive.",
+        "rationale": "Incorrect: Case-insensitivity uses `(?i)`, not `QuoteMeta`."
+      },
+      {
+        "id": "b",
+        "text": "So characters like `.`, `(`, `)`, and `[` in a search term like `foo.bar (v1)` are treated as literal text instead of regex metacharacters or syntax errors.",
+        "rationale": "Correct: Without `QuoteMeta`, an unmatched `(` fails to compile and `.` matches any single character."
+      },
+      {
+        "id": "c",
+        "text": "To wrap each word in double quotes inside the target file.",
+        "rationale": "Incorrect: `QuoteMeta` inserts backslashes before regex metacharacters; it does not add `\"`."
+      },
+      {
+        "id": "d",
+        "text": "To speed up file reading via `mmap`.",
+        "rationale": "Incorrect: `QuoteMeta` only transforms the pattern string."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Always escape user-supplied literal tokens with `regexp.QuoteMeta` before embedding them into a regular expression, and compile each pattern once outside the file loop.",
+    "lesson_id": "09-file-search"
+  },
+  {
+    "id": "go09-03",
+    "topic": "Bounded concurrency",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "What is the role of `sem := make(chan struct{}, runtime.NumCPU())` in `searchRepo`?",
+    "code": "sem <- struct{}{}\ngo func(fp string) {\n\tdefer wg.Done()\n\tdefer func() { <-sem }()\n\t...\n}(filePath)",
+    "lang": "go",
+    "options": [
+      {
+        "id": "a",
+        "text": "It sends the matched file paths back to `main`.",
+        "rationale": "Incorrect: Matches are appended to `matches` under `mu.Lock()`; `struct{}{}` carries zero payload."
+      },
+      {
+        "id": "b",
+        "text": "It acts as a counting semaphore capping how many files are opened and scanned at the same time.",
+        "rationale": "Correct: Without a bound, scanning a 100,000-file repository could exhaust open file descriptors or spike memory."
+      },
+      {
+        "id": "c",
+        "text": "It forces every file to be scanned sequentially on a single CPU.",
+        "rationale": "Incorrect: Up to `runtime.NumCPU()` scans run in parallel at once."
+      },
+      {
+        "id": "d",
+        "text": "It cancels the walk as soon as the first match is found.",
+        "rationale": "Incorrect: All files are walked and scanned to collect every match."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "A buffered `chan struct{}` is an idiomatic, zero-allocation-per-token semaphore for bounding concurrent I/O and CPU work.",
+    "lesson_id": "09-file-search"
+  },
+  {
+    "id": "go09-04",
+    "topic": "Extensionless filenames",
+    "type": "true_false",
+    "points": 1,
+    "prompt": "Splitting `path` on `'.'` and requiring `len(parts) >= 2` matches a file named `Dockerfile`.",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "true",
+        "text": "True",
+        "rationale": "Incorrect: `strings.Split(\"Dockerfile\", \".\")` has length `1` (and `./Dockerfile` splits into `\"\"` and `\"/Dockerfile\"`), so it was silently skipped."
+      },
+      {
+        "id": "false",
+        "text": "False",
+        "rationale": "Correct: Checking `filepath.Base(path) == \"Dockerfile\"` explicitly (and using `filepath.Ext` for everything else) fixes it."
+      }
+    ],
+    "correct_option_id": "false",
+    "solution": "Use `filepath.Base` for exact extensionless filenames like `Dockerfile` and `filepath.Ext` for file extensions.",
+    "lesson_id": "09-file-search"
+  },
+  {
+    "id": "go09-05",
+    "topic": "Skipping directories",
+    "type": "multiple_choice",
+    "points": 2,
+    "prompt": "Inside a `filepath.WalkDir` callback, what should you return when `d.IsDir() && d.Name() == \".git\"` to skip `.git` while continuing the rest of the walk?",
+    "code": null,
+    "lang": null,
+    "options": [
+      {
+        "id": "a",
+        "text": "`io.EOF`",
+        "rationale": "Incorrect: Returning `io.EOF` aborts the entire `WalkDir` call with an error."
+      },
+      {
+        "id": "b",
+        "text": "`filepath.SkipDir`",
+        "rationale": "Correct: Returning `filepath.SkipDir` on a directory entry skips its children and moves on to sibling entries."
+      },
+      {
+        "id": "c",
+        "text": "`filepath.SkipAll`",
+        "rationale": "Incorrect: `filepath.SkipAll` stops walking the *entire* remaining tree."
+      },
+      {
+        "id": "d",
+        "text": "`nil`",
+        "rationale": "Incorrect: Returning `nil` tells `WalkDir` to descend into `.git`."
+      }
+    ],
+    "correct_option_id": "b",
+    "solution": "Return `filepath.SkipDir` when `d.IsDir()` to skip a single subtree without aborting the walk.",
+    "lesson_id": "09-file-search"
+  }
+]

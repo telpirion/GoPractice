@@ -1,0 +1,678 @@
+{
+  "meta": {
+    "id": "01-file-io",
+    "number": 1,
+    "title": "Reading and Writing Text Files",
+    "subtitle": "Reading a file with os.ReadFile, appending cleanly, Unix permission modes, and isolated tests with t.TempDir()",
+    "group": "Foundations",
+    "exercise": "exercises/01-file-io",
+    "run": "go run ./exercises/01-file-io -file /tmp/demo.txt -line \"hello\"",
+    "test": "go test -v ./exercises/01-file-io",
+    "estimated_minutes": 10,
+    "tags": [
+      "os",
+      "file-io",
+      "testing",
+      "kata"
+    ],
+    "optional": false,
+    "source_md": "lessons/01-file-io.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "core-concepts",
+      "level": 2,
+      "text": "Core concepts"
+    },
+    {
+      "id": "code-walkthrough",
+      "level": 2,
+      "text": "Code walkthrough"
+    },
+    {
+      "id": "what-broke-first-common-pitfalls",
+      "level": 2,
+      "text": "What broke first (common pitfalls)"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Read an existing text file into memory, append a new line of text, and write the result back to disk (originally Kata 1)."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "core-concepts",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Core concepts"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "code",
+                      "v": "os.ReadFile"
+                    },
+                    {
+                      "t": "text",
+                      "v": " and "
+                    },
+                    {
+                      "t": "code",
+                      "v": "os.WriteFile"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " For small files, these two helpers replace the older "
+                },
+                {
+                  "t": "code",
+                  "v": "io/ioutil"
+                },
+                {
+                  "t": "text",
+                  "v": " functions deprecated in Go 1.16. They handle opening and closing the file descriptor for you."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Wrapping errors with "
+                    },
+                    {
+                      "t": "code",
+                      "v": "%w"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Returning "
+                },
+                {
+                  "t": "code",
+                  "v": "fmt.Errorf(\"read %s: %w\", filename, err)"
+                },
+                {
+                  "t": "text",
+                  "v": " adds the failing path without hiding the underlying error from "
+                },
+                {
+                  "t": "code",
+                  "v": "errors.Is"
+                },
+                {
+                  "t": "text",
+                  "v": " (such as "
+                },
+                {
+                  "t": "code",
+                  "v": "os.ErrNotExist"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Octal file permissions ("
+                    },
+                    {
+                      "t": "code",
+                      "v": "0o644"
+                    },
+                    {
+                      "t": "text",
+                      "v": "):"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The third argument to "
+                },
+                {
+                  "t": "code",
+                  "v": "os.WriteFile"
+                },
+                {
+                  "t": "text",
+                  "v": " specifies the permission bits used when creating a "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "new"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " file ("
+                },
+                {
+                  "t": "code",
+                  "v": "0o644"
+                },
+                {
+                  "t": "text",
+                  "v": " means owner read/write, group and others read-only)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Isolated tests with "
+                    },
+                    {
+                      "t": "code",
+                      "v": "t.TempDir()"
+                    },
+                    {
+                      "t": "text",
+                      "v": ":"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Copy any checked-in "
+                },
+                {
+                  "t": "code",
+                  "v": "testdata/"
+                },
+                {
+                  "t": "text",
+                  "v": " fixture into a temporary directory before modifying it. Go cleans up "
+                },
+                {
+                  "t": "code",
+                  "v": "t.TempDir()"
+                },
+                {
+                  "t": "text",
+                  "v": " automatically when the test finishes."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "code-walkthrough",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Code walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "code",
+          "v": "appendLine"
+        },
+        {
+          "t": "text",
+          "v": " reads the file, strips at most one trailing newline so it does not insert blank lines, and writes the updated text back:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "func appendLine(filename, line string) error {\n\texisting, err := os.ReadFile(filename)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"read %s: %w\", filename, err)\n\t}\n\n\ttrimmed := strings.TrimSuffix(string(existing), \"\\n\")\n\tvar updated string\n\tif trimmed == \"\" {\n\t\tupdated = line + \"\\n\"\n\t} else {\n\t\tupdated = trimmed + \"\\n\" + line + \"\\n\"\n\t}\n\n\tif err := os.WriteFile(filename, []byte(updated), 0o644); err != nil {\n\t\treturn fmt.Errorf(\"write %s: %w\", filename, err)\n\t}\n\treturn nil\n}"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "In "
+        },
+        {
+          "t": "code",
+          "v": "main_test.go"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "TestAppendLine"
+        },
+        {
+          "t": "text",
+          "v": " reads "
+        },
+        {
+          "t": "code",
+          "v": "testdata/input.txt"
+        },
+        {
+          "t": "text",
+          "v": ", copies it into "
+        },
+        {
+          "t": "code",
+          "v": "t.TempDir()"
+        },
+        {
+          "t": "text",
+          "v": ", calls "
+        },
+        {
+          "t": "code",
+          "v": "appendLine"
+        },
+        {
+          "t": "text",
+          "v": ", and asserts the exact resulting bytes."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "what-broke-first-common-pitfalls",
+      "runs": [
+        {
+          "t": "text",
+          "v": "What broke first (common pitfalls)"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Passing "
+                    },
+                    {
+                      "t": "code",
+                      "v": "fs.ModeAppend"
+                    },
+                    {
+                      "t": "text",
+                      "v": " as a file mode:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The original Kata 1 passed "
+                },
+                {
+                  "t": "code",
+                  "v": "fs.ModeAppend"
+                },
+                {
+                  "t": "text",
+                  "v": " to "
+                },
+                {
+                  "t": "code",
+                  "v": "os.WriteFile"
+                },
+                {
+                  "t": "text",
+                  "v": ". "
+                },
+                {
+                  "t": "code",
+                  "v": "fs.ModeAppend"
+                },
+                {
+                  "t": "text",
+                  "v": " is a "
+                },
+                {
+                  "t": "em",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "mode bit"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " (for "
+                },
+                {
+                  "t": "code",
+                  "v": "fs.FileInfo.Mode()"
+                },
+                {
+                  "t": "text",
+                  "v": "), not a permission mask -- on a newly created file it sets permission bits to "
+                },
+                {
+                  "t": "code",
+                  "v": "0000"
+                },
+                {
+                  "t": "text",
+                  "v": ", making the file unreadable. To actually append without rewriting the whole file, use "
+                },
+                {
+                  "t": "code",
+                  "v": "os.OpenFile(filename, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Ignoring the "
+                    },
+                    {
+                      "t": "code",
+                      "v": "os.WriteFile"
+                    },
+                    {
+                      "t": "text",
+                      "v": " error:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " The first version discarded the returned error, which hides full-disk or read-only-file failures."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Mutating tracked fixtures in place:"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " Running the original "
+                },
+                {
+                  "t": "code",
+                  "v": "go test"
+                },
+                {
+                  "t": "text",
+                  "v": " appended "
+                },
+                {
+                  "t": "code",
+                  "v": "\"test line!!\""
+                },
+                {
+                  "t": "text",
+                  "v": " straight into the checked-in "
+                },
+                {
+                  "t": "code",
+                  "v": "testdata/input.txt"
+                },
+                {
+                  "t": "text",
+                  "v": " every single time, dirtying "
+                },
+                {
+                  "t": "code",
+                  "v": "git status"
+                },
+                {
+                  "t": "text",
+                  "v": ". Always copy writable fixtures into "
+                },
+                {
+                  "t": "code",
+                  "v": "t.TempDir()"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/01-file-io\nprintf \"hello world!\\n\" > /tmp/demo.txt\ngo run ./exercises/01-file-io -file /tmp/demo.txt -line \"second line\""
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Rewrite "
+                },
+                {
+                  "t": "code",
+                  "v": "appendLine"
+                },
+                {
+                  "t": "text",
+                  "v": " using "
+                },
+                {
+                  "t": "code",
+                  "v": "os.OpenFile"
+                },
+                {
+                  "t": "text",
+                  "v": " with "
+                },
+                {
+                  "t": "code",
+                  "v": "os.O_APPEND|os.O_WRONLY"
+                },
+                {
+                  "t": "text",
+                  "v": " so it works on multi-gigabyte logs without reading the whole file into memory."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "-create"
+                },
+                {
+                  "t": "text",
+                  "v": " flag that creates the file if it does not exist, and verify the behavior using "
+                },
+                {
+                  "t": "code",
+                  "v": "errors.Is(err, os.ErrNotExist)"
+                },
+                {
+                  "t": "text",
+                  "v": " when "
+                },
+                {
+                  "t": "code",
+                  "v": "-create"
+                },
+                {
+                  "t": "text",
+                  "v": " is false."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
