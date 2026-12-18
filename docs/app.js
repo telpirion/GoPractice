@@ -19,6 +19,39 @@
       "del", "elif", "else", "except", "finally", "for", "from", "if", "import",
       "in", "is", "lambda", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
     ]),
+    javascript: new Set([
+      "async", "await", "break", "case", "catch", "class", "const", "continue", "default",
+      "delete", "do", "else", "export", "extends", "finally", "for", "from", "function",
+      "if", "import", "in", "instanceof", "let", "new", "of", "return", "static", "super",
+      "switch", "this", "throw", "try", "typeof", "var", "void", "while", "yield",
+    ]),
+    java: new Set([
+      "abstract", "break", "case", "catch", "class", "continue", "default", "do", "else",
+      "enum", "extends", "final", "finally", "for", "if", "implements", "import", "instanceof",
+      "interface", "new", "package", "private", "protected", "public", "record", "return",
+      "sealed", "static", "super", "switch", "this", "throw", "throws", "try", "var", "void", "while",
+    ]),
+    kotlin: new Set([
+      "abstract", "as", "break", "by", "catch", "class", "companion", "const", "continue",
+      "data", "do", "else", "enum", "finally", "for", "fun", "if", "import", "in", "init",
+      "interface", "internal", "is", "lateinit", "object", "open", "override", "package",
+      "private", "protected", "public", "return", "sealed", "super", "suspend", "this",
+      "throw", "try", "val", "var", "when", "while",
+    ]),
+    csharp: new Set([
+      "abstract", "as", "async", "await", "base", "break", "case", "catch", "class", "const",
+      "continue", "default", "do", "else", "enum", "finally", "for", "foreach", "if", "in",
+      "interface", "internal", "is", "lock", "namespace", "new", "out", "override", "private",
+      "protected", "public", "readonly", "record", "ref", "return", "sealed", "static",
+      "struct", "switch", "this", "throw", "try", "typeof", "using", "var", "virtual", "void", "while",
+    ]),
+    cpp: new Set([
+      "auto", "break", "case", "catch", "class", "const", "constexpr", "continue", "default",
+      "delete", "do", "else", "enum", "explicit", "extern", "for", "friend", "if", "include",
+      "inline", "namespace", "new", "noexcept", "nullptr", "operator", "override", "private",
+      "protected", "public", "return", "sizeof", "static", "struct", "switch", "template",
+      "this", "throw", "try", "typedef", "typename", "using", "virtual", "void", "while",
+    ]),
     bash: new Set(["if", "then", "else", "fi", "for", "in", "do", "done", "export", "cd", "return", "exit"]),
   };
 
@@ -28,7 +61,12 @@
       "int", "int8", "int16", "int32", "int64", "nil", "rune", "string", "true",
       "uint", "uint8", "uint16", "uint32", "uint64", "uintptr",
     ]),
-    python: new Set(["True", "False", "None", "int", "str", "float", "bool", "list", "dict", "set", "tuple"]),
+    python: new Set(["True", "False", "None", "int", "str", "float", "bool", "list", "dict", "set", "tuple", "bytes", "object"]),
+    javascript: new Set(["true", "false", "null", "undefined", "NaN", "Infinity", "Array", "Map", "Set", "Object", "Promise", "String", "Number", "Boolean"]),
+    java: new Set(["boolean", "byte", "char", "double", "false", "float", "int", "long", "null", "short", "String", "true", "List", "Map", "Set", "Optional"]),
+    kotlin: new Set(["Any", "Boolean", "Byte", "Char", "Double", "false", "Float", "Int", "List", "Long", "Map", "Nothing", "null", "Set", "Short", "String", "true", "Unit"]),
+    csharp: new Set(["bool", "byte", "char", "decimal", "double", "false", "float", "int", "long", "null", "object", "short", "string", "Task", "true", "uint", "ulong"]),
+    cpp: new Set(["bool", "char", "double", "false", "float", "int", "int64_t", "long", "short", "size_t", "std", "string", "true", "uint32_t", "uint64_t", "unsigned", "vector"]),
   };
 
   const state = {
@@ -219,6 +257,10 @@
     const l = (lang || "text").toLowerCase();
     if (l === "sh" || l === "shell" || l === "zsh") return "bash";
     if (l === "py") return "python";
+    if (l === "js" || l === "ts" || l === "typescript" || l === "jsx" || l === "tsx") return "javascript";
+    if (l === "kt" || l === "kts") return "kotlin";
+    if (l === "cs" || l === "c#") return "csharp";
+    if (l === "c" || l === "c++" || l === "cc" || l === "cxx" || l === "h" || l === "hpp") return "cpp";
     return l;
   }
 
@@ -356,15 +398,21 @@
     return Array.from(map.entries()).filter(([, items]) => items.length > 0);
   }
 
+  function isTodoLesson(lesson) {
+    return Boolean(lesson && lesson.status === "todo");
+  }
+
   function updateChrome() {
     const { course, lessons, total_questions } = state.manifest;
+    const readyCount = lessons.filter((l) => !isTodoLesson(l)).length;
+    const quizLessons = lessons.filter((l) => l.question_count > 0).length;
     document.title = course.title;
     $("brandBadgeText").textContent = course.badge || course.title;
     $("courseTitle").textContent = course.title;
     $("courseSubtitle").textContent = course.subtitle || "";
     $("courseDisclaimer").textContent = course.disclaimer || "";
     $("quizBankSummary").textContent =
-      `Canvas-style interactive quiz covering ${total_questions} questions across ${lessons.length} lessons. Progress stays in your browser.`;
+      `Canvas-style interactive quiz covering ${total_questions} questions across ${quizLessons || readyCount} lessons. Progress stays in your browser.`;
 
     const repoLink = $("topNavRepo");
     if (isSafeHref(course.repo_url)) {
@@ -384,16 +432,31 @@
 
   function updateProgressWidgets() {
     const lessons = state.manifest.lessons;
-    const total = lessons.length;
-    const done = lessons.filter((l) => state.completed.has(l.id)).length;
+    const ready = lessons.filter((l) => !isTodoLesson(l));
+    const todoCount = lessons.length - ready.length;
+    const total = ready.length;
+    const done = ready.filter((l) => state.completed.has(l.id)).length;
 
     $("progressCount").textContent = `${done} / ${total}`;
     const bar = $("progressBar");
     bar.max = Math.max(1, total);
     bar.value = done;
-    $("progressSub").textContent = done === total && total > 0 ? "All lessons marked complete." : "Saved locally in your browser.";
+    if (done === total && total > 0) {
+      $("progressSub").textContent = todoCount > 0 ? `All ready lessons complete (${todoCount} TODO).` : "All lessons marked complete.";
+    } else {
+      $("progressSub").textContent = todoCount > 0 ? `${todoCount} manual TODO stub${todoCount === 1 ? "" : "s"} queued.` : "Saved locally in your browser.";
+    }
 
     $("statLessons").textContent = String(total);
+    const todoSub = $("statTodoSub");
+    if (todoSub) {
+      if (todoCount > 0) {
+        todoSub.textContent = `+ ${todoCount} TODO stub${todoCount === 1 ? "" : "s"}`;
+        todoSub.classList.remove("hidden");
+      } else {
+        todoSub.classList.add("hidden");
+      }
+    }
     $("statCompleted").textContent = String(done);
     $("statQuestions").textContent = String(state.manifest.total_questions || 0);
 
@@ -404,7 +467,7 @@
       $("statBestScore").textContent = "--";
     }
 
-    const nextUnread = lessons.find((l) => !state.completed.has(l.id)) || lessons[0];
+    const nextUnread = ready.find((l) => !state.completed.has(l.id)) || ready[0] || lessons[0];
     const startBtn = $("startContinueBtn");
     if (nextUnread) {
       startBtn.textContent = done > 0 && done < total ? `Continue: Lesson ${nextUnread.number}` : "Start Learning";
@@ -428,8 +491,10 @@
         const a = el("a", "side-lesson-link");
         a.href = `#lesson/${encodeURIComponent(lesson.id)}`;
         a.dataset.lessonId = lesson.id;
-        const done = state.completed.has(lesson.id);
-        const dot = el("span", done ? "status-dot is-done" : "status-dot", done ? "\u2713" : "");
+        const todo = isTodoLesson(lesson);
+        const done = !todo && state.completed.has(lesson.id);
+        const dotClass = done ? "status-dot is-done" : (todo ? "status-dot is-todo" : "status-dot");
+        const dot = el("span", dotClass, done ? "\u2713" : "");
         dot.setAttribute("aria-hidden", "true");
         a.appendChild(dot);
         a.appendChild(el("span", "", `${String(lesson.number).padStart(2, "0")}. ${lesson.title}`));
@@ -467,12 +532,18 @@
       const box = el("div", "card module-box");
       const head = el("div", "module-box-head");
       head.appendChild(el("h2", "module-box-title", groupName));
-      const doneInGroup = items.filter((l) => state.completed.has(l.id)).length;
-      head.appendChild(el("span", "meta-text", `${doneInGroup} / ${items.length} done`));
+      const readyInGroup = items.filter((l) => !isTodoLesson(l));
+      const todoInGroup = items.length - readyInGroup.length;
+      const doneInGroup = readyInGroup.filter((l) => state.completed.has(l.id)).length;
+      const groupSummary = todoInGroup > 0
+        ? `${doneInGroup} / ${readyInGroup.length} done (${todoInGroup} TODO)`
+        : `${doneInGroup} / ${items.length} done`;
+      head.appendChild(el("span", "meta-text", groupSummary));
       box.appendChild(head);
 
       for (const lesson of items) {
-        const row = el("div", "module-row");
+        const todo = isTodoLesson(lesson);
+        const row = el("div", todo ? "module-row is-todo" : "module-row");
         const left = el("div", "module-row-left");
         left.appendChild(el("span", "module-num", String(lesson.number).padStart(2, "0")));
 
@@ -485,14 +556,17 @@
         row.appendChild(left);
 
         const right = el("div", "module-row-right");
+        if (todo) {
+          right.appendChild(el("span", "pill pill-amber", "TODO"));
+        }
         if (lesson.optional) {
-          right.appendChild(el("span", "pill pill-amber", "Optional"));
+          right.appendChild(el("span", "pill pill-muted", "Optional"));
         }
         right.appendChild(el("span", "meta-text", `${lesson.estimated_minutes} min`));
         if (lesson.question_count > 0) {
           right.appendChild(el("span", "pill pill-muted", `${lesson.question_count} Qs`));
         }
-        if (state.completed.has(lesson.id)) {
+        if (!todo && state.completed.has(lesson.id)) {
           right.appendChild(el("span", "pill pill-green", "Done"));
         }
         row.appendChild(right);
@@ -598,14 +672,19 @@
     state.currentLessonId = entry.id;
     const { course, lessons } = state.manifest;
 
+    const todo = !isCheatSheet && isTodoLesson(entry);
     $("lessonGroupPill").textContent = isCheatSheet ? "Quick Reference" : `Lesson ${String(entry.number).padStart(2, "0")} / ${entry.group}`;
     $("lessonOptionalPill").classList.toggle("hidden", !entry.optional);
+    const todoPill = $("lessonTodoPill");
+    if (todoPill) todoPill.classList.toggle("hidden", !todo);
+    const todoBanner = $("lessonTodoBanner");
+    if (todoBanner) todoBanner.classList.toggle("hidden", !todo);
     $("lessonDuration").textContent = `${entry.estimated_minutes} min read`;
     $("lessonTitle").textContent = entry.title;
     $("lessonSubtitle").textContent = entry.subtitle;
 
     const completeBtn = $("toggleCompleteBtn");
-    if (isCheatSheet) {
+    if (isCheatSheet || todo) {
       completeBtn.classList.add("hidden");
     } else {
       completeBtn.classList.remove("hidden");

@@ -1,0 +1,455 @@
+{
+  "meta": {
+    "id": "14-binary-search-tree",
+    "concept_id": "C06",
+    "number": 14,
+    "title": "Binary Search Tree (BST)",
+    "subtitle": "Implementing Insert, Contains, Delete (leaf, 1-child, 2-child), and in-order traversal",
+    "group": "Algorithms & Text",
+    "exercise": "exercises/14-binary-search-tree",
+    "run": "go test -v ./exercises/14-binary-search-tree",
+    "test": "go test -v ./exercises/14-binary-search-tree",
+    "estimated_minutes": 20,
+    "tags": [
+      "data-structures",
+      "trees",
+      "bst",
+      "generics"
+    ],
+    "optional": false,
+    "status": "todo",
+    "source_md": "lessons/14-binary-search-tree.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "todo-checklist",
+      "level": 2,
+      "text": "TODO checklist"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Implement a generic binary search tree "
+        },
+        {
+          "t": "code",
+          "v": "Tree[T cmp.Ordered]"
+        },
+        {
+          "t": "text",
+          "v": " in "
+        },
+        {
+          "t": "code",
+          "v": "exercises/14-binary-search-tree/bst.go"
+        },
+        {
+          "t": "text",
+          "v": " supporting "
+        },
+        {
+          "t": "code",
+          "v": "Insert"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Contains"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Delete"
+        },
+        {
+          "t": "text",
+          "v": ", and "
+        },
+        {
+          "t": "code",
+          "v": "InOrder"
+        },
+        {
+          "t": "text",
+          "v": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "todo-checklist",
+      "runs": [
+        {
+          "t": "text",
+          "v": "TODO checklist"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Define your internal "
+                },
+                {
+                  "t": "code",
+                  "v": "node[T]"
+                },
+                {
+                  "t": "text",
+                  "v": " struct and implement "
+                },
+                {
+                  "t": "code",
+                  "v": "Insert"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "Contains"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "Delete"
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "code",
+                  "v": "InOrder"
+                },
+                {
+                  "t": "text",
+                  "v": " in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/14-binary-search-tree/bst.go"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Double-check all three "
+                },
+                {
+                  "t": "code",
+                  "v": "Delete"
+                },
+                {
+                  "t": "text",
+                  "v": " cases (leaf, one child, two children) plus deleting the root node and deleting from an empty tree."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Remove "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Skip(...)"
+                },
+                {
+                  "t": "text",
+                  "v": " in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/14-binary-search-tree/bst_test.go"
+                },
+                {
+                  "t": "text",
+                  "v": " and add extra tests for single-node root deletion and one-child left vs. right deletion."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Run "
+                },
+                {
+                  "t": "code",
+                  "v": "go test -race -v ./exercises/14-binary-search-tree"
+                },
+                {
+                  "t": "text",
+                  "v": " until green."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Fill in "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Core concepts"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Code walkthrough"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "What broke first"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", add "
+                },
+                {
+                  "t": "code",
+                  "v": "docs/data/questions_14-binary-search-tree.json"
+                },
+                {
+                  "t": "text",
+                  "v": ", set "
+                },
+                {
+                  "t": "code",
+                  "v": "status: ready"
+                },
+                {
+                  "t": "text",
+                  "v": ", run "
+                },
+                {
+                  "t": "code",
+                  "v": "make all"
+                },
+                {
+                  "t": "text",
+                  "v": ", and update "
+                },
+                {
+                  "t": "code",
+                  "v": "study-guide-template/CURRICULUM.md"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/14-binary-search-tree"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add "
+                },
+                {
+                  "t": "code",
+                  "v": "PreOrder()"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "PostOrder()"
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "code",
+                  "v": "LevelOrder()"
+                },
+                {
+                  "t": "text",
+                  "v": " (BFS) traversals."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add "
+                },
+                {
+                  "t": "code",
+                  "v": "Height() int"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "Min() (T, bool)"
+                },
+                {
+                  "t": "text",
+                  "v": " / "
+                },
+                {
+                  "t": "code",
+                  "v": "Max() (T, bool)"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

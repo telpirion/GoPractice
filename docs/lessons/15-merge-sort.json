@@ -1,0 +1,354 @@
+{
+  "meta": {
+    "id": "15-merge-sort",
+    "concept_id": "D01",
+    "number": 15,
+    "title": "Merge Sort",
+    "subtitle": "Divide-and-conquer sorting with stable O(n log n) worst-case time and O(n) auxiliary space",
+    "group": "Algorithms & Text",
+    "exercise": "exercises/15-merge-sort",
+    "run": "go test -v ./exercises/15-merge-sort",
+    "test": "go test -v ./exercises/15-merge-sort",
+    "estimated_minutes": 15,
+    "tags": [
+      "algorithms",
+      "sorting",
+      "divide-and-conquer",
+      "generics"
+    ],
+    "optional": false,
+    "status": "todo",
+    "source_md": "lessons/15-merge-sort.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "todo-checklist",
+      "level": 2,
+      "text": "TODO checklist"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Implement a non-mutating generic "
+        },
+        {
+          "t": "code",
+          "v": "Sort[T cmp.Ordered](items []T) []T"
+        },
+        {
+          "t": "text",
+          "v": " using merge sort in "
+        },
+        {
+          "t": "code",
+          "v": "exercises/15-merge-sort/mergesort.go"
+        },
+        {
+          "t": "text",
+          "v": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "todo-checklist",
+      "runs": [
+        {
+          "t": "text",
+          "v": "TODO checklist"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Implement "
+                },
+                {
+                  "t": "code",
+                  "v": "Sort"
+                },
+                {
+                  "t": "text",
+                  "v": " and a "
+                },
+                {
+                  "t": "code",
+                  "v": "merge"
+                },
+                {
+                  "t": "text",
+                  "v": " helper in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/15-merge-sort/mergesort.go"
+                },
+                {
+                  "t": "text",
+                  "v": " (do not mutate the caller's input slice)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Keep the sort stable by choosing from the left half when "
+                },
+                {
+                  "t": "code",
+                  "v": "left[i] <= right[j]"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Remove "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Skip(...)"
+                },
+                {
+                  "t": "text",
+                  "v": " in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/15-merge-sort/mergesort_test.go"
+                },
+                {
+                  "t": "text",
+                  "v": " and add any extra tests (such as strings or a randomized comparison against "
+                },
+                {
+                  "t": "code",
+                  "v": "slices.Sort"
+                },
+                {
+                  "t": "text",
+                  "v": ")."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Run "
+                },
+                {
+                  "t": "code",
+                  "v": "go test -race -v ./exercises/15-merge-sort"
+                },
+                {
+                  "t": "text",
+                  "v": " until green."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Fill in "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Core concepts"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Code walkthrough"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "What broke first"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", add "
+                },
+                {
+                  "t": "code",
+                  "v": "docs/data/questions_15-merge-sort.json"
+                },
+                {
+                  "t": "text",
+                  "v": ", set "
+                },
+                {
+                  "t": "code",
+                  "v": "status: ready"
+                },
+                {
+                  "t": "text",
+                  "v": ", run "
+                },
+                {
+                  "t": "code",
+                  "v": "make all"
+                },
+                {
+                  "t": "text",
+                  "v": ", and update "
+                },
+                {
+                  "t": "code",
+                  "v": "study-guide-template/CURRICULUM.md"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/15-merge-sort"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add a "
+                },
+                {
+                  "t": "code",
+                  "v": "SortFunc[T any](items []T, cmp func(a, b T) int) []T"
+                },
+                {
+                  "t": "text",
+                  "v": " variant and write a test proving stability on structs with equal keys."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -26,6 +26,11 @@ A structured collection of Go learning exercises, unit tests, Markdown lessons, 
 | 09 | [Concurrent CLI File Search](lessons/09-file-search.md) | [exercises/09-file-search](exercises/09-file-search) | Concurrency & CLI | 5 Qs |
 | 10 | [The Sleeping Barbers Problem](lessons/10-sleeping-barbers.md) | [exercises/10-sleeping-barbers](exercises/10-sleeping-barbers) | Concurrency & CLI | 5 Qs |
 | 11 | [GCP Client-Library Patterns (Optional)](lessons/11-gcp-client-patterns.md) | [prodneutral](prodneutral) | Isolated Module | 5 Qs |
+| 12 | [Building a Generic Stack](lessons/12-stack.md) | [exercises/12-stack](exercises/12-stack) | Algorithms & Text | TODO stub |
+| 13 | [Building a Generic Queue](lessons/13-queue.md) | [exercises/13-queue](exercises/13-queue) | Algorithms & Text | TODO stub |
+| 14 | [Binary Search Tree (BST)](lessons/14-binary-search-tree.md) | [exercises/14-binary-search-tree](exercises/14-binary-search-tree) | Algorithms & Text | TODO stub |
+| 15 | [Merge Sort](lessons/15-merge-sort.md) | [exercises/15-merge-sort](exercises/15-merge-sort) | Algorithms & Text | TODO stub |
+| 16 | [Quicksort](lessons/16-quicksort.md) | [exercises/16-quicksort](exercises/16-quicksort) | Algorithms & Text | TODO stub |
 
 ## Repository layout
 
@@ -60,9 +65,8 @@ make build-prodneutral
 make test-prodneutral
 ```
 
-## Ideas for future exercises
+## Ideas for future exercises (Tier 2 / 3)
 
-- Binary search tree
 - Min / max heap
 - Tree comparison with goroutines
 - Graphs and Dijkstra's algorithm

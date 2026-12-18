@@ -1,0 +1,354 @@
+{
+  "meta": {
+    "id": "16-quicksort",
+    "concept_id": "D02",
+    "number": 16,
+    "title": "Quicksort",
+    "subtitle": "In-place divide-and-conquer sorting, Lomuto versus Hoare partitioning, and pivot choice",
+    "group": "Algorithms & Text",
+    "exercise": "exercises/16-quicksort",
+    "run": "go test -v ./exercises/16-quicksort",
+    "test": "go test -v ./exercises/16-quicksort",
+    "estimated_minutes": 15,
+    "tags": [
+      "algorithms",
+      "sorting",
+      "divide-and-conquer",
+      "generics"
+    ],
+    "optional": false,
+    "status": "todo",
+    "source_md": "lessons/16-quicksort.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "todo-checklist",
+      "level": 2,
+      "text": "TODO checklist"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Implement in-place generic "
+        },
+        {
+          "t": "code",
+          "v": "Sort[T cmp.Ordered](items []T)"
+        },
+        {
+          "t": "text",
+          "v": " using quicksort in "
+        },
+        {
+          "t": "code",
+          "v": "exercises/16-quicksort/quicksort.go"
+        },
+        {
+          "t": "text",
+          "v": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "todo-checklist",
+      "runs": [
+        {
+          "t": "text",
+          "v": "TODO checklist"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Implement "
+                },
+                {
+                  "t": "code",
+                  "v": "Sort"
+                },
+                {
+                  "t": "text",
+                  "v": " and a partition helper in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/16-quicksort/quicksort.go"
+                },
+                {
+                  "t": "text",
+                  "v": " (watch out for empty/1-element slices and all-equal inputs)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Remove "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Skip(...)"
+                },
+                {
+                  "t": "text",
+                  "v": " in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/16-quicksort/quicksort_test.go"
+                },
+                {
+                  "t": "text",
+                  "v": " and compare against "
+                },
+                {
+                  "t": "code",
+                  "v": "slices.Sort"
+                },
+                {
+                  "t": "text",
+                  "v": " on larger or randomized slices."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Run "
+                },
+                {
+                  "t": "code",
+                  "v": "go test -race -v ./exercises/16-quicksort"
+                },
+                {
+                  "t": "text",
+                  "v": " until green."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Fill in "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Core concepts"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " (including average "
+                },
+                {
+                  "t": "code",
+                  "v": "O(n log n)"
+                },
+                {
+                  "t": "text",
+                  "v": " vs. worst-case "
+                },
+                {
+                  "t": "code",
+                  "v": "O(n^2)"
+                },
+                {
+                  "t": "text",
+                  "v": " pivot behavior), "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Code walkthrough"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "What broke first"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add 5 quiz questions in "
+                },
+                {
+                  "t": "code",
+                  "v": "docs/data/questions_16-quicksort.json"
+                },
+                {
+                  "t": "text",
+                  "v": ", set "
+                },
+                {
+                  "t": "code",
+                  "v": "status: ready"
+                },
+                {
+                  "t": "text",
+                  "v": ", run "
+                },
+                {
+                  "t": "code",
+                  "v": "make all"
+                },
+                {
+                  "t": "text",
+                  "v": ", and update "
+                },
+                {
+                  "t": "code",
+                  "v": "study-guide-template/CURRICULUM.md"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/16-quicksort"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add median-of-three pivot selection (or randomized pivot) and benchmark against already-sorted input with "
+                },
+                {
+                  "t": "code",
+                  "v": "go test -bench"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

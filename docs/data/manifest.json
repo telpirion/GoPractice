@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "course": {
     "id": "go-practice",
     "badge": "GoPractice",
@@ -19,10 +19,13 @@
       "Isolated Module"
     ]
   },
-  "total_lessons": 11,
+  "total_lessons": 16,
+  "ready_lessons": 11,
+  "todo_lessons": 5,
   "total_questions": 55,
   "cheat_sheet": {
     "id": "cheat-sheet",
+    "concept_id": "",
     "number": 0,
     "title": "Go Practice Quick Reference",
     "subtitle": "Fast open-notes lookup sheet for file I/O, JSON, HTTP, concurrency primitives, and testing",
@@ -39,6 +42,7 @@
       "idioms"
     ],
     "optional": false,
+    "status": "ready",
     "quiz_file": null,
     "question_count": 0,
     "type_counts": {}
@@ -46,6 +50,7 @@
   "lessons": [
     {
       "id": "01-file-io",
+      "concept_id": "",
       "number": 1,
       "title": "Reading and Writing Text Files",
       "subtitle": "Reading a file with os.ReadFile, appending cleanly, Unix permission modes, and isolated tests with t.TempDir()",
@@ -63,6 +68,7 @@
         "kata"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_01-file-io.json",
       "question_count": 5,
       "type_counts": {
@@ -73,6 +79,7 @@
     },
     {
       "id": "02-json-files",
+      "concept_id": "",
       "number": 2,
       "title": "Reading and Updating JSON Files",
       "subtitle": "Decoding with encoding/json, maps versus structs, MarshalIndent, and safe write modes",
@@ -90,6 +97,7 @@
         "kata"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_02-json-files.json",
       "question_count": 5,
       "type_counts": {
@@ -100,6 +108,7 @@
     },
     {
       "id": "03-http-server",
+      "concept_id": "",
       "number": 3,
       "title": "Minimal HTTP Server and httptest",
       "subtitle": "Wiring http.ServeMux, configuring timeouts on http.Server, and testing handlers without sockets",
@@ -117,6 +126,7 @@
         "kata"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_03-http-server.json",
       "question_count": 5,
       "type_counts": {
@@ -128,6 +138,7 @@
     },
     {
       "id": "04-channels",
+      "concept_id": "",
       "number": 4,
       "title": "Ping-Ponging Messages with Channels",
       "subtitle": "Coordinating two goroutines with unbuffered channels, directional types, and clean shutdown",
@@ -145,6 +156,7 @@
         "kata"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_04-channels.json",
       "question_count": 5,
       "type_counts": {
@@ -155,6 +167,7 @@
     },
     {
       "id": "05-linked-list",
+      "concept_id": "",
       "number": 5,
       "title": "Building a Singly Linked List",
       "subtitle": "Pointers, pointer receivers, iteration versus recursion, and head/tail edge cases",
@@ -172,6 +185,7 @@
         "kata"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_05-linked-list.json",
       "question_count": 5,
       "type_counts": {
@@ -182,6 +196,7 @@
     },
     {
       "id": "06-advent-of-code",
+      "concept_id": "",
       "number": 6,
       "title": "Advent of Code Input Parsing",
       "subtitle": "Parsing blank-line groups with strings.Split and strconv.Atoi, plus lookup maps for scoring",
@@ -199,6 +214,7 @@
         "advent-of-code"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_06-advent-of-code.json",
       "question_count": 5,
       "type_counts": {
@@ -209,6 +225,7 @@
     },
     {
       "id": "07-number-to-words",
+      "concept_id": "",
       "number": 7,
       "title": "Converting Integers to English Words",
       "subtitle": "Digit decomposition, fixed lookup arrays, boundary checks, and table-driven stdlib tests",
@@ -226,6 +243,7 @@
         "testing"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_07-number-to-words.json",
       "question_count": 5,
       "type_counts": {
@@ -236,6 +254,7 @@
     },
     {
       "id": "08-callback-queue",
+      "concept_id": "",
       "number": 8,
       "title": "Concurrent Callback Queue",
       "subtitle": "Protecting shared slices with sync.Mutex, replacing busy spin-waits with sync.WaitGroup, and testing with -race",
@@ -253,6 +272,7 @@
         "race-detector"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_08-callback-queue.json",
       "question_count": 5,
       "type_counts": {
@@ -263,6 +283,7 @@
     },
     {
       "id": "09-file-search",
+      "concept_id": "",
       "number": 9,
       "title": "Concurrent CLI File Search",
       "subtitle": "Walking directories with filepath.WalkDir, compiling escaped regexes once, and bounded goroutine pools",
@@ -281,6 +302,7 @@
         "filepath"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_09-file-search.json",
       "question_count": 5,
       "type_counts": {
@@ -291,6 +313,7 @@
     },
     {
       "id": "10-sleeping-barbers",
+      "concept_id": "",
       "number": 10,
       "title": "The Sleeping Barbers Problem",
       "subtitle": "Coordinating barbers and customers with sync.Cond, loop wait guards, FIFO fairness, and clean shutdown",
@@ -309,6 +332,7 @@
         "dijkstra"
       ],
       "optional": false,
+      "status": "ready",
       "quiz_file": "data/questions_10-sleeping-barbers.json",
       "question_count": 5,
       "type_counts": {
@@ -320,6 +344,7 @@
     },
     {
       "id": "11-gcp-client-patterns",
+      "concept_id": "",
       "number": 11,
       "title": "GCP Client-Library Patterns (Optional)",
       "subtitle": "Isolated prodneutral module covering ADC, connection pools, endpoints, LROs, paging, retries, and timeouts",
@@ -338,12 +363,138 @@
         "optional"
       ],
       "optional": true,
+      "status": "ready",
       "quiz_file": "data/questions_11-gcp-client-patterns.json",
       "question_count": 5,
       "type_counts": {
         "multiple_choice": 4,
         "true_false": 1
       }
+    },
+    {
+      "id": "12-stack",
+      "concept_id": "C03",
+      "number": 12,
+      "title": "Building a Generic Stack",
+      "subtitle": "Implementing a LIFO stack with Push, Pop, Peek, and Go generics",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/12-stack",
+      "run": "go test -v ./exercises/12-stack",
+      "test": "go test -v ./exercises/12-stack",
+      "source_md": "lessons/12-stack.md",
+      "lesson_file": "lessons/12-stack.json",
+      "estimated_minutes": 10,
+      "tags": [
+        "data-structures",
+        "stack",
+        "generics",
+        "slices"
+      ],
+      "optional": false,
+      "status": "todo",
+      "quiz_file": null,
+      "question_count": 0,
+      "type_counts": {}
+    },
+    {
+      "id": "13-queue",
+      "concept_id": "C04",
+      "number": 13,
+      "title": "Building a Generic Queue",
+      "subtitle": "Implementing a FIFO queue with Enqueue, Dequeue, Peek, and clean backing-array handling",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/13-queue",
+      "run": "go test -v ./exercises/13-queue",
+      "test": "go test -v ./exercises/13-queue",
+      "source_md": "lessons/13-queue.md",
+      "lesson_file": "lessons/13-queue.json",
+      "estimated_minutes": 12,
+      "tags": [
+        "data-structures",
+        "queue",
+        "generics",
+        "slices"
+      ],
+      "optional": false,
+      "status": "todo",
+      "quiz_file": null,
+      "question_count": 0,
+      "type_counts": {}
+    },
+    {
+      "id": "14-binary-search-tree",
+      "concept_id": "C06",
+      "number": 14,
+      "title": "Binary Search Tree (BST)",
+      "subtitle": "Implementing Insert, Contains, Delete (leaf, 1-child, 2-child), and in-order traversal",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/14-binary-search-tree",
+      "run": "go test -v ./exercises/14-binary-search-tree",
+      "test": "go test -v ./exercises/14-binary-search-tree",
+      "source_md": "lessons/14-binary-search-tree.md",
+      "lesson_file": "lessons/14-binary-search-tree.json",
+      "estimated_minutes": 20,
+      "tags": [
+        "data-structures",
+        "trees",
+        "bst",
+        "generics"
+      ],
+      "optional": false,
+      "status": "todo",
+      "quiz_file": null,
+      "question_count": 0,
+      "type_counts": {}
+    },
+    {
+      "id": "15-merge-sort",
+      "concept_id": "D01",
+      "number": 15,
+      "title": "Merge Sort",
+      "subtitle": "Divide-and-conquer sorting with stable O(n log n) worst-case time and O(n) auxiliary space",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/15-merge-sort",
+      "run": "go test -v ./exercises/15-merge-sort",
+      "test": "go test -v ./exercises/15-merge-sort",
+      "source_md": "lessons/15-merge-sort.md",
+      "lesson_file": "lessons/15-merge-sort.json",
+      "estimated_minutes": 15,
+      "tags": [
+        "algorithms",
+        "sorting",
+        "divide-and-conquer",
+        "generics"
+      ],
+      "optional": false,
+      "status": "todo",
+      "quiz_file": null,
+      "question_count": 0,
+      "type_counts": {}
+    },
+    {
+      "id": "16-quicksort",
+      "concept_id": "D02",
+      "number": 16,
+      "title": "Quicksort",
+      "subtitle": "In-place divide-and-conquer sorting, Lomuto versus Hoare partitioning, and pivot choice",
+      "group": "Algorithms & Text",
+      "exercise": "exercises/16-quicksort",
+      "run": "go test -v ./exercises/16-quicksort",
+      "test": "go test -v ./exercises/16-quicksort",
+      "source_md": "lessons/16-quicksort.md",
+      "lesson_file": "lessons/16-quicksort.json",
+      "estimated_minutes": 15,
+      "tags": [
+        "algorithms",
+        "sorting",
+        "divide-and-conquer",
+        "generics"
+      ],
+      "optional": false,
+      "status": "todo",
+      "quiz_file": null,
+      "question_count": 0,
+      "type_counts": {}
     }
   ]
 }

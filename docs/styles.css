@@ -360,6 +360,12 @@ select:focus-visible {
   border-color: var(--canvas-green);
 }
 
+.status-dot.is-todo {
+  border-style: dashed;
+  border-color: var(--canvas-amber-flag);
+  background: var(--canvas-amber-soft);
+}
+
 .sidebar-footer {
   margin-top: 12px;
   padding-top: 10px;
@@ -627,6 +633,28 @@ select:focus-visible {
 
 .module-row:hover {
   background: #fafcfd;
+}
+
+.module-row.is-todo {
+  background: #fcfcfd;
+}
+
+.todo-banner {
+  margin: 0 0 18px;
+  padding: 11px 14px;
+  border-left: 4px solid var(--canvas-amber-flag);
+  background: var(--canvas-amber-soft);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 13.5px;
+  color: var(--canvas-text);
+}
+
+.todo-banner code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 1px 4px;
+  border-radius: 3px;
 }
 
 .module-row-left {

@@ -419,8 +419,13 @@ def main() -> int:
 
         write_or_check(OUT_LESSONS_DIR / f"{lid}.json", {"meta": meta, "toc": toc, "blocks": blocks}, args.check, stale)
 
+        status = str(meta.get("status", "ready")).strip().lower()
+        if status not in ("ready", "todo"):
+            raise ValueError(f"{md_path}: invalid status {status!r} (expected 'ready' or 'todo')")
+
         entry = {
             "id": lid,
+            "concept_id": str(meta.get("concept_id", "")),
             "number": int(meta.get("number", 0)),
             "title": meta["title"],
             "subtitle": meta["subtitle"],
@@ -433,6 +438,7 @@ def main() -> int:
             "estimated_minutes": int(meta.get("estimated_minutes", 10)),
             "tags": meta.get("tags", []),
             "optional": bool(meta.get("optional", False)),
+            "status": status,
             "quiz_file": None,
             "question_count": 0,
             "type_counts": {},
@@ -462,10 +468,14 @@ def main() -> int:
                     existing.unlink()
 
     total_questions = sum(item["question_count"] for item in lessons_index)
+    ready_lessons = sum(1 for item in lessons_index if item["status"] != "todo")
+    todo_lessons = len(lessons_index) - ready_lessons
     manifest = {
-        "version": "1.0.0",
+        "version": "1.1.0",
         "course": course,
         "total_lessons": len(lessons_index),
+        "ready_lessons": ready_lessons,
+        "todo_lessons": todo_lessons,
         "total_questions": total_questions,
         "cheat_sheet": cheat_sheet_entry,
         "lessons": lessons_index,

@@ -104,6 +104,7 @@
             <div class="stat-tile card">
               <span class="stat-label">Lessons</span>
               <span id="statLessons" class="stat-value">0</span>
+              <span id="statTodoSub" class="meta-text hidden"></span>
             </div>
             <div class="stat-tile card">
               <span class="stat-label">Completed</span>
@@ -130,6 +131,7 @@
               <div class="lesson-meta-row">
                 <span id="lessonGroupPill" class="pill pill-blue"></span>
                 <span id="lessonOptionalPill" class="pill pill-amber hidden">Optional</span>
+                <span id="lessonTodoPill" class="pill pill-muted hidden">TODO</span>
                 <span id="lessonDuration" class="meta-text"></span>
               </div>
               <div class="lesson-title-row">
@@ -143,6 +145,10 @@
               <div id="lessonCommands" class="command-bar"></div>
               <div id="lessonLinks" class="lesson-links"></div>
               <div id="lessonTags" class="tag-row"></div>
+            </div>
+
+            <div id="lessonTodoBanner" class="todo-banner hidden">
+              <strong>TODO stub:</strong> This lesson is queued for hands-on implementation. Work through the exercise, fill in your notes below, and remove <code>status: todo</code> from the lesson frontmatter when ready.
             </div>
 
             <nav id="lessonToc" class="toc-bar hidden" aria-label="On this page"></nav>

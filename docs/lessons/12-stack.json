@@ -1,0 +1,556 @@
+{
+  "meta": {
+    "id": "12-stack",
+    "concept_id": "C03",
+    "number": 12,
+    "title": "Building a Generic Stack",
+    "subtitle": "Implementing a LIFO stack with Push, Pop, Peek, and Go generics",
+    "group": "Algorithms & Text",
+    "exercise": "exercises/12-stack",
+    "run": "go test -v ./exercises/12-stack",
+    "test": "go test -v ./exercises/12-stack",
+    "estimated_minutes": 10,
+    "tags": [
+      "data-structures",
+      "stack",
+      "generics",
+      "slices"
+    ],
+    "optional": false,
+    "status": "todo",
+    "source_md": "lessons/12-stack.md"
+  },
+  "toc": [
+    {
+      "id": "goal",
+      "level": 2,
+      "text": "Goal"
+    },
+    {
+      "id": "todo-checklist",
+      "level": 2,
+      "text": "TODO checklist"
+    },
+    {
+      "id": "contract-to-implement",
+      "level": 2,
+      "text": "Contract to implement"
+    },
+    {
+      "id": "run-and-test",
+      "level": 2,
+      "text": "Run and test"
+    },
+    {
+      "id": "stretch-exercises",
+      "level": 2,
+      "text": "Stretch exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "goal",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Goal"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Implement a generic last-in, first-out (LIFO) "
+        },
+        {
+          "t": "code",
+          "v": "Stack[T]"
+        },
+        {
+          "t": "text",
+          "v": " in "
+        },
+        {
+          "t": "code",
+          "v": "exercises/12-stack/stack.go"
+        },
+        {
+          "t": "text",
+          "v": " with "
+        },
+        {
+          "t": "code",
+          "v": "Push"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Pop"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Peek"
+        },
+        {
+          "t": "text",
+          "v": ", "
+        },
+        {
+          "t": "code",
+          "v": "Len"
+        },
+        {
+          "t": "text",
+          "v": ", and "
+        },
+        {
+          "t": "code",
+          "v": "IsEmpty"
+        },
+        {
+          "t": "text",
+          "v": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "todo-checklist",
+      "runs": [
+        {
+          "t": "text",
+          "v": "TODO checklist"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Implement "
+                },
+                {
+                  "t": "code",
+                  "v": "Stack[T]"
+                },
+                {
+                  "t": "text",
+                  "v": " in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/12-stack/stack.go"
+                },
+                {
+                  "t": "text",
+                  "v": " using only the Go standard library."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Remove the "
+                },
+                {
+                  "t": "code",
+                  "v": "t.Skip(...)"
+                },
+                {
+                  "t": "text",
+                  "v": " line in "
+                },
+                {
+                  "t": "code",
+                  "v": "exercises/12-stack/stack_test.go"
+                },
+                {
+                  "t": "text",
+                  "v": " and add any extra edge-case tests you want (for example, a stack of strings or pointers)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Run "
+                },
+                {
+                  "t": "code",
+                  "v": "go test -race -v ./exercises/12-stack"
+                },
+                {
+                  "t": "text",
+                  "v": " until green."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Replace these placeholder notes with your own "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Core concepts"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "Code walkthrough"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "strong",
+                  "children": [
+                    {
+                      "t": "text",
+                      "v": "What broke first"
+                    }
+                  ]
+                },
+                {
+                  "t": "text",
+                  "v": " sections."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Add 5 quiz questions in "
+                },
+                {
+                  "t": "code",
+                  "v": "docs/data/questions_12-stack.json"
+                },
+                {
+                  "t": "text",
+                  "v": ", change "
+                },
+                {
+                  "t": "code",
+                  "v": "status: todo"
+                },
+                {
+                  "t": "text",
+                  "v": " to "
+                },
+                {
+                  "t": "code",
+                  "v": "status: ready"
+                },
+                {
+                  "t": "text",
+                  "v": ", run "
+                },
+                {
+                  "t": "code",
+                  "v": "make all"
+                },
+                {
+                  "t": "text",
+                  "v": ", and update "
+                },
+                {
+                  "t": "code",
+                  "v": "study-guide-template/CURRICULUM.md"
+                },
+                {
+                  "t": "text",
+                  "v": "."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "contract-to-implement",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Contract to implement"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "code",
+                  "v": "Push(v T)"
+                },
+                {
+                  "t": "text",
+                  "v": " adds "
+                },
+                {
+                  "t": "code",
+                  "v": "v"
+                },
+                {
+                  "t": "text",
+                  "v": " to the top in amortized "
+                },
+                {
+                  "t": "code",
+                  "v": "O(1)"
+                },
+                {
+                  "t": "text",
+                  "v": " time."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "code",
+                  "v": "Pop() (T, bool)"
+                },
+                {
+                  "t": "text",
+                  "v": " removes and returns the top value in "
+                },
+                {
+                  "t": "code",
+                  "v": "O(1)"
+                },
+                {
+                  "t": "text",
+                  "v": " time, or "
+                },
+                {
+                  "t": "code",
+                  "v": "(zero, false)"
+                },
+                {
+                  "t": "text",
+                  "v": " when empty."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "code",
+                  "v": "Peek() (T, bool)"
+                },
+                {
+                  "t": "text",
+                  "v": " returns the top value without removing it, or "
+                },
+                {
+                  "t": "code",
+                  "v": "(zero, false)"
+                },
+                {
+                  "t": "text",
+                  "v": " when empty."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "code",
+                  "v": "Len() int"
+                },
+                {
+                  "t": "text",
+                  "v": " and "
+                },
+                {
+                  "t": "code",
+                  "v": "IsEmpty() bool"
+                },
+                {
+                  "t": "text",
+                  "v": " run in "
+                },
+                {
+                  "t": "code",
+                  "v": "O(1)"
+                },
+                {
+                  "t": "text",
+                  "v": " time."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "run-and-test",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Run and test"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "bash",
+      "code": "go test -v ./exercises/12-stack"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "id": "stretch-exercises",
+      "runs": [
+        {
+          "t": "text",
+          "v": "Stretch exercises"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        {
+          "parts": [
+            {
+              "type": "runs",
+              "runs": [
+                {
+                  "t": "text",
+                  "v": "Write a helper "
+                },
+                {
+                  "t": "code",
+                  "v": "IsBalanced(s string) bool"
+                },
+                {
+                  "t": "text",
+                  "v": " using "
+                },
+                {
+                  "t": "code",
+                  "v": "Stack[rune]"
+                },
+                {
+                  "t": "text",
+                  "v": " to validate matching "
+                },
+                {
+                  "t": "code",
+                  "v": "()"
+                },
+                {
+                  "t": "text",
+                  "v": ", "
+                },
+                {
+                  "t": "code",
+                  "v": "[]"
+                },
+                {
+                  "t": "text",
+                  "v": ", and "
+                },
+                {
+                  "t": "code",
+                  "v": "{}"
+                },
+                {
+                  "t": "text",
+                  "v": " brackets."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
